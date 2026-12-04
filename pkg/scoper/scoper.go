@@ -8,8 +8,11 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/client-go/tools/record"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
@@ -30,48 +33,77 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 
 	recorder := mgr.GetEventRecorderFor("rbac-scoper")
 
+	if cfg.MissingCRDPolicy != "" &&
+		cfg.MissingCRDPolicy != MissingCRDFail && cfg.MissingCRDPolicy != MissingCRDDefer {
+		return fmt.Errorf("invalid Config.MissingCRDPolicy %q (must be %q or %q)",
+			cfg.MissingCRDPolicy, MissingCRDFail, MissingCRDDefer)
+	}
+
+	// Prevalidate every target before registering anything, so an invalid
+	// target cannot leave earlier controllers already registered with the
+	// manager (Setup is otherwise not transactional).
 	for i, target := range cfg.Targets {
 		if err := validateTarget(target); err != nil {
 			return fmt.Errorf("invalid target %d: %w", i, err)
 		}
+		if target.NamespaceSelector != nil {
+			if _, err := metav1.LabelSelectorAsSelector(target.NamespaceSelector); err != nil {
+				return fmt.Errorf("invalid namespace selector for target %d: %w", i, err)
+			}
+		}
+	}
 
+	for i, target := range cfg.Targets {
 		if err := ValidateClusterRole(context.Background(), mgr.GetClient(), target.ClusterRoleName); err != nil {
 			logger.Error(err, "ClusterRole validation failed at startup, will retry at reconcile time",
 				"clusterRole", target.ClusterRoleName)
 		}
 
-		rec, err := NewScopingReconciler(mgr.GetClient(), target, denyList, recorder)
+		policy := resolveMissingCRDPolicy(cfg.MissingCRDPolicy, target.MissingCRDPolicy)
+
+		available, err := checkCRDAvailable(mgr.GetRESTMapper(), target.WatchGVK)
 		if err != nil {
-			return fmt.Errorf("creating reconciler for target %d: %w", i, err)
+			// Discovery itself failed. Under the fail policy this is a
+			// startup error; under defer the runnable will keep retrying and
+			// logging the underlying cause.
+			if policy == MissingCRDFail {
+				return fmt.Errorf("target %d: discovery check for %s failed: %w", i, target.WatchGVK.String(), err)
+			}
+			available = false
 		}
 
-		watchObj := &unstructured.Unstructured{}
-		watchObj.SetGroupVersionKind(target.WatchGVK)
-
-		builder := ctrl.NewControllerManagedBy(mgr).
-			Named(fmt.Sprintf("scoper-%d-%s", i, target.ManagedRoleBindingName)).
-			For(watchObj).
-			Owns(&rbacv1.RoleBinding{})
-
-		if target.NamespaceSelector != nil {
-			builder = builder.Watches(
-				&corev1.Namespace{},
-				handler.EnqueueRequestsFromMapFunc(namespaceToRequests(mgr.GetClient(), target)),
-			)
+		if !available {
+			switch policy {
+			case MissingCRDFail:
+				return fmt.Errorf("target %d: CRD %s is not installed on the API server "+
+					"(install the CRD or set MissingCRDPolicy to %q)", i, target.WatchGVK.String(), MissingCRDDefer)
+			case MissingCRDDefer:
+				gvk := target.WatchGVK
+				idx := i
+				def := &deferredRegistration{
+					gvk: gvk,
+					register: func() error {
+						if err := buildTargetController(mgr, cfg, denyList, recorder, idx); err != nil {
+							return fmt.Errorf("registering deferred controller for target %d: %w", idx, err)
+						}
+						return nil
+					},
+					available: func() (bool, error) {
+						return checkCRDAvailable(mgr.GetRESTMapper(), gvk)
+					},
+				}
+				if err := mgr.Add(def); err != nil {
+					return fmt.Errorf("adding deferred registration for target %d: %w", i, err)
+				}
+				continue
+			default:
+				// Unreachable: config- and target-level policies are validated
+				// above, but fail closed rather than silently skipping.
+				return fmt.Errorf("target %d: invalid CRD policy %q", i, policy)
+			}
 		}
 
-		// If the CRD for the watched GVK doesn't exist yet, the informer will
-		// fail, so check availability before completing the controller. Log a
-		// warning and skip this target rather than failing startup.
-		// TODO: implement exponential backoff retry for CRD availability,
-		// re-registering the controller once the CRD becomes available.
-		if !isCRDAvailable(mgr, target.WatchGVK) {
-			logger.Info("CRD not available, skipping controller registration (will not auto-retry)",
-				"gvk", target.WatchGVK.String())
-			continue
-		}
-
-		if err := builder.Complete(rec); err != nil {
+		if err := buildTargetController(mgr, cfg, denyList, recorder, i); err != nil {
 			return fmt.Errorf("building controller for target %d: %w", i, err)
 		}
 
@@ -79,26 +111,6 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 			"gvk", target.WatchGVK.String(),
 			"targetSA", targetSALogValue(target),
 			"clusterRole", target.ClusterRoleName)
-
-		// Register label trigger controller if NamespaceLabelTrigger is configured
-		if target.NamespaceLabelTrigger != nil {
-			labelTriggerRec, err := NewLabelTriggerReconciler(mgr.GetClient(), target, denyList)
-			if err != nil {
-				return fmt.Errorf("creating label trigger reconciler for target %d: %w", i, err)
-			}
-
-			labelTriggerBuilder := ctrl.NewControllerManagedBy(mgr).
-				Named(fmt.Sprintf("label-trigger-%d-%s", i, target.ManagedRoleBindingName)).
-				For(&corev1.Namespace{})
-
-			if err := labelTriggerBuilder.Complete(labelTriggerRec); err != nil {
-				return fmt.Errorf("building label trigger controller for target %d: %w", i, err)
-			}
-
-			logger.Info("registered label trigger controller",
-				"targetSA", targetSALogValue(target),
-				"clusterRole", target.ClusterRoleName)
-		}
 	}
 
 	cleanupInterval := 5 * time.Minute
@@ -121,9 +133,87 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 	return nil
 }
 
+// buildTargetController creates the scoping controller for one target (and
+// its label trigger controller, if configured). It is called from Setup for
+// targets whose CRD is available and from the deferred registration runnable
+// once a missing CRD appears; controller-runtime supports both, adding
+// controllers to an already-started manager is allowed.
+func buildTargetController(mgr ctrl.Manager, cfg Config, denyList DenyListConfig, recorder record.EventRecorder, i int) error {
+	target := cfg.Targets[i]
+
+	rec, err := NewScopingReconciler(mgr.GetClient(), target, denyList, recorder)
+	if err != nil {
+		return fmt.Errorf("creating reconciler for target %d: %w", i, err)
+	}
+
+	watchObj := &unstructured.Unstructured{}
+	watchObj.SetGroupVersionKind(target.WatchGVK)
+
+	builder := ctrl.NewControllerManagedBy(mgr).
+		Named(fmt.Sprintf("scoper-%d-%s", i, target.ManagedRoleBindingName)).
+		For(watchObj).
+		Owns(&rbacv1.RoleBinding{})
+
+	if target.NamespaceSelector != nil {
+		builder = builder.Watches(
+			&corev1.Namespace{},
+			handler.EnqueueRequestsFromMapFunc(namespaceToRequests(mgr.GetClient(), target)),
+		)
+	}
+
+	if err := builder.Complete(rec); err != nil {
+		return fmt.Errorf("building controller for target %d: %w", i, err)
+	}
+
+	logger := log.Log.WithName("scoper-setup")
+	logger.Info("registered scoping controller",
+		"gvk", target.WatchGVK.String(),
+		"targetSA", targetSALogValue(target),
+		"clusterRole", target.ClusterRoleName)
+
+	// Register label trigger controller if NamespaceLabelTrigger is configured
+	if target.NamespaceLabelTrigger != nil {
+		labelTriggerRec, err := NewLabelTriggerReconciler(mgr.GetClient(), target, denyList)
+		if err != nil {
+			return fmt.Errorf("creating label trigger reconciler for target %d: %w", i, err)
+		}
+
+		labelTriggerBuilder := ctrl.NewControllerManagedBy(mgr).
+			Named(fmt.Sprintf("label-trigger-%d-%s", i, target.ManagedRoleBindingName)).
+			For(&corev1.Namespace{})
+
+		if err := labelTriggerBuilder.Complete(labelTriggerRec); err != nil {
+			return fmt.Errorf("building label trigger controller for target %d: %w", i, err)
+		}
+
+		logger.Info("registered label trigger controller",
+			"targetSA", targetSALogValue(target),
+			"clusterRole", target.ClusterRoleName)
+	}
+	return nil
+}
+
+// resolveMissingCRDPolicy returns the effective policy for a target: the
+// target's own policy if set, otherwise the config-level policy, otherwise
+// the library default (fail). The result is never empty.
+func resolveMissingCRDPolicy(cfgPolicy, targetPolicy MissingCRDPolicy) MissingCRDPolicy {
+	if targetPolicy != "" {
+		return targetPolicy
+	}
+	if cfgPolicy != "" {
+		return cfgPolicy
+	}
+	return MissingCRDFail
+}
+
 func validateTarget(t ScopingTarget) error {
 	if t.WatchGVK.Kind == "" {
 		return fmt.Errorf("WatchGVK.Kind is required")
+	}
+	if t.MissingCRDPolicy != "" &&
+		t.MissingCRDPolicy != MissingCRDFail && t.MissingCRDPolicy != MissingCRDDefer {
+		return fmt.Errorf("MissingCRDPolicy must be %q or %q, got %q",
+			MissingCRDFail, MissingCRDDefer, t.MissingCRDPolicy)
 	}
 	if t.ClusterRoleName == "" {
 		return fmt.Errorf("ClusterRoleName is required")
@@ -220,11 +310,23 @@ func namespaceToRequests(c client.Client, target ScopingTarget) handler.MapFunc 
 	}
 }
 
-// isCRDAvailable checks whether the API server knows about the given GVK
-// by querying the discovery cache (RESTMapper).
-func isCRDAvailable(mgr ctrl.Manager, gvk schema.GroupVersionKind) bool {
-	_, err := mgr.GetRESTMapper().RESTMapping(gvk.GroupKind(), gvk.Version)
-	return err == nil
+// checkCRDAvailable reports whether the API server knows the given GVK.
+// It distinguishes a genuinely absent CRD (false, nil) from a discovery
+// failure such as an auth, TLS, or API server outage (false, err): the
+// dynamic RESTMapper reloads discovery on a mapping miss, so a no-match
+// result means the kind is really not installed.
+func checkCRDAvailable(mapper meta.RESTMapper, gvk schema.GroupVersionKind) (bool, error) {
+	_, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
+	if err == nil {
+		return true, nil
+	}
+	if meta.IsNoMatchError(err) {
+		// NoKindMatchError (kind absent), or a discovery failure whose
+		// sub-errors are all NotFound, which apiutil unwraps to
+		// NoResourceMatchError for exactly this check.
+		return false, nil
+	}
+	return false, fmt.Errorf("querying RESTMapper for %s: %w", gvk.String(), err)
 }
 
 // targetSALogValue returns a human-readable SA descriptor for logging. For

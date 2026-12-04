@@ -87,6 +87,8 @@ func main() {
 
 **Security tradeoff:** Embedded mode shares the platform operator's ServiceAccount, collapsing trust domain separation. Use this when the platform operator is already highly privileged and adding `bind` on specific ClusterRoles does not meaningfully increase blast radius.
 
+**CRD availability:** In embedded mode the scoping controller runs in the same process as the CRD owner, so the CRD is expected to be installed before the operator starts (OLM and standard manifest deployment both guarantee this). If the watched CRD is missing at startup, `scoper.Setup()` fails by default. See [CRD Availability Policy](#crd-availability-policy).
+
 ## Option B: Standalone Binary Deployment
 
 For full trust domain separation, deploy the scoping controller as a separate Deployment with its own ServiceAccount. The standalone binary reads configuration from a ConfigMap.
@@ -120,6 +122,40 @@ data:
 ```
 
 The standalone binary reads this file via `--config` flag (default: `/etc/rbac-scoper/config.yaml`). Mount the ConfigMap key `config.yaml` to this path in the Deployment's volume configuration.
+
+### CRD Availability Policy
+
+The standalone scoper watches CRDs that belong to other operators, which are installed independently and may arrive after the scoper does. The `missingCRDPolicy` setting controls what happens when a target's CRD is not on the API server at startup:
+
+| Value | Behavior |
+|-------|----------|
+| `fail` | Startup error. The pod exits and is retried by the deployment tooling. Use when every target's CRD is guaranteed to exist before the scoper starts. |
+| `defer` (default) | The controller for that target is registered as soon as its CRD appears. All other targets and cross-namespace cleanup keep running in the meantime. |
+
+The standalone binary defaults to `defer` because install order between the scoper and the operators it watches is not coordinated. The embedded library defaults to `fail` because a missing CRD in that mode means the deployment itself is broken.
+
+Deferred targets are visible, not silent:
+
+- The `rbac_scoper_deferred_targets_pending` gauge is `1` for each target whose CRD has not appeared (labeled by GVK) and drops to `0` when its controller registers.
+- The `rbac_scoper_deferred_registrations_total` counter increments when a deferred controller registers.
+- A target still pending after five minutes logs a warning, repeated every five minutes.
+
+Discovery failures (API server outage, authentication or TLS errors) are retried like a missing CRD but logged with their underlying cause, so they are not misread as "CRD not installed". Backoff is exponential with jitter and capped, so a late-arriving operator does not produce a request storm.
+
+Per-target override: set `missingCRDPolicy` on an individual target when required and optional targets coexist in one deployment:
+
+```yaml
+controllerNamespace: rbac-scoper-system
+missingCRDPolicy: defer
+targets:
+  - watchGVK:
+      group: apps.example.com
+      version: v1alpha1
+      kind: WidgetConfig
+    # ... other fields ...
+    missingCRDPolicy: fail   # this CRD must exist at startup
+```
+
 
 ### RBAC for the Scoping Controller's ServiceAccount
 

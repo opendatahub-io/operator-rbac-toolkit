@@ -8,9 +8,15 @@ The `Config.Targets` slice is empty. At least one `ScopingTarget` must be provid
 
 The static ClusterRole specified in `ClusterRoleName` has an `aggregationRule` field. This is rejected because aggregated ClusterRoles allow rule injection via label-matching component ClusterRoles. Remove the `aggregationRule` from the ClusterRole and define rules explicitly.
 
-## "CRD not available, skipping controller registration"
+## Startup error: "CRD ... is not installed on the API server"
 
-The CRD for the configured `WatchGVK` is not installed in the cluster. The scoping controller logs a warning and skips this target. Install the CRD and restart the scoping controller.
+The CRD for the configured `WatchGVK` is not installed and the effective CRD availability policy is `fail` (the default for embedded setups). Install the CRD, or set `MissingCRDPolicy` to `defer` so the controller registers itself once the CRD appears.
+
+## Target stuck pending: "CRD still not available, target remains deferred"
+
+The target is running under the `defer` policy and its CRD has not appeared. Check the `rbac_scoper_deferred_targets_pending` metric (labeled by GVK) and the log's underlying discovery error. If discovery itself is failing (API server outage, auth, TLS), the cause is logged with the error; fixing that restores registration without a restart.
+
+Note that deferred targets do not block anything else: other targets and cross-namespace cleanup keep running while one target waits for its CRD.
 
 ## Operator shows "Degraded: InsufficientRBAC" status condition
 

@@ -17,12 +17,14 @@
 | `Config.DenyList` | `DenyListConfig` | `DefaultDenyList()` | Namespaces and prefixes where RoleBindings are never created |
 | `Config.CleanupInterval` | `metav1.Duration` | 5m | Interval for cross-namespace orphan cleanup scans |
 | `Config.ControllerNamespace` | `string` | `""` | The scoping controller's own namespace (added to deny-list) |
+| `Config.MissingCRDPolicy` | `MissingCRDPolicy` | `fail` | Default policy for targets whose CRD is missing at startup: `fail` (startup error) or `defer` (register when the CRD appears). The standalone binary overrides this default to `defer`. |
 | `ScopingTarget.WatchGVK` | `schema.GroupVersionKind` | (required) | GVK of the Custom Resource to watch |
 | `ScopingTarget.TargetSA` | `types.NamespacedName` | (required) | ServiceAccount to grant access to |
 | `ScopingTarget.ClusterRoleName` | `string` | (required) | Static ClusterRole to reference (no aggregationRule) |
 | `ScopingTarget.ManagedRoleBindingName` | `string` | (required) | Deterministic name for managed RoleBindings |
 | `ScopingTarget.NamespaceSelector` | `*metav1.LabelSelector` | nil (all namespaces) | Restrict which namespaces are watched |
 | `ScopingTarget.TargetNamespaceSource` | `*NamespaceSource` | nil (same namespace) | Create RoleBinding in a different namespace than the CR |
+| `ScopingTarget.MissingCRDPolicy` | `MissingCRDPolicy` | (inherit `Config.MissingCRDPolicy`) | Per-target CRD availability policy override (`fail` or `defer`) |
 
 ## 9.3 SA Protection Webhook (`pkg/saprotection`)
 

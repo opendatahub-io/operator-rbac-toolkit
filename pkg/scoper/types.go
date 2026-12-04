@@ -7,12 +7,36 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 )
 
+// MissingCRDPolicy controls what Setup does when a target's watched CRD is
+// not installed on the API server at startup time.
+type MissingCRDPolicy string
+
+const (
+	// MissingCRDFail makes Setup return an error when a target's CRD is
+	// unavailable. Intended for embedded deployments where the CRD install is
+	// part of the same deployment and its absence is an install bug. The pod
+	// exits and is retried by the deployment tooling.
+	MissingCRDFail MissingCRDPolicy = "fail"
+
+	// MissingCRDDefer registers a deferred registration runnable on the
+	// manager. The controller for that target is registered as soon as its
+	// CRD appears, while all other targets and cleanup keep running. Intended
+	// for standalone deployments that watch CRDs owned by independently
+	// installed operators.
+	MissingCRDDefer MissingCRDPolicy = "defer"
+)
+
 type ScopingTarget struct {
 	WatchGVK               schema.GroupVersionKind
 	ClusterRoleName        string
 	ManagedRoleBindingName string
 	NamespaceSelector      *metav1.LabelSelector
 	TargetNamespaceSource  *NamespaceSource
+
+	// MissingCRDPolicy overrides Config.MissingCRDPolicy for this target.
+	// Empty means inherit the config-level policy. Use this when required
+	// targets and optional targets coexist in one deployment.
+	MissingCRDPolicy MissingCRDPolicy
 
 	// Resource is the plural resource name (e.g. "networkpolicies"). When empty,
 	// the webhook handler derives it from WatchGVK.Kind via pluralize().
@@ -71,6 +95,12 @@ type Config struct {
 	DenyList            DenyListConfig
 	CleanupInterval     metav1.Duration
 	ControllerNamespace string
+
+	// MissingCRDPolicy is the default policy for targets whose CRD is not
+	// installed at Setup time. Empty defaults to MissingCRDFail (loud startup
+	// error). Standalone deployments should set MissingCRDDefer. Per-target
+	// ScopingTarget.MissingCRDPolicy overrides this value.
+	MissingCRDPolicy MissingCRDPolicy
 }
 
 type DenyListConfig struct {

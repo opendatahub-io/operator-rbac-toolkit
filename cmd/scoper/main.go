@@ -26,6 +26,7 @@ import (
 type fileConfig struct {
 	ControllerNamespace string              `yaml:"controllerNamespace"`
 	CleanupInterval     string              `yaml:"cleanupInterval"`
+	MissingCRDPolicy    string              `yaml:"missingCRDPolicy"`
 	DenyList            fileDenyListConfig  `yaml:"denyList"`
 	Targets             []fileScopingTarget `yaml:"targets"`
 }
@@ -42,6 +43,7 @@ type fileScopingTarget struct {
 	ManagedRoleBindingName string                `yaml:"managedRoleBindingName"`
 	NamespaceSelector      *metav1.LabelSelector `yaml:"namespaceSelector,omitempty"`
 	TargetNamespaceSource  *fileNamespaceSource  `yaml:"targetNamespaceSource,omitempty"`
+	MissingCRDPolicy       string                `yaml:"missingCRDPolicy,omitempty"`
 }
 
 type fileGVK struct {
@@ -125,8 +127,21 @@ func convertConfig(fc fileConfig) (scoper.Config, error) {
 		return scoper.Config{}, fmt.Errorf("controllerNamespace is required (empty value silently weakens the deny list)")
 	}
 
+	// The standalone scoper is deployed independently of the operators whose
+	// CRDs it watches, so a CRD that has not been installed yet is a normal
+	// state, not an install bug: default to deferring registration instead of
+	// failing startup.
+	policy := scoper.MissingCRDPolicy(fc.MissingCRDPolicy)
+	if policy == "" {
+		policy = scoper.MissingCRDDefer
+	}
+	if err := validateMissingCRDPolicy(policy, "missingCRDPolicy"); err != nil {
+		return scoper.Config{}, err
+	}
+
 	cfg := scoper.Config{
 		ControllerNamespace: fc.ControllerNamespace,
+		MissingCRDPolicy:    policy,
 		DenyList: scoper.DenyListConfig{
 			Namespaces: fc.DenyList.Namespaces,
 			Prefixes:   fc.DenyList.Prefixes,
@@ -163,6 +178,14 @@ func convertConfig(fc fileConfig) (scoper.Config, error) {
 			}
 		}
 
+		if ft.MissingCRDPolicy != "" {
+			target.MissingCRDPolicy = scoper.MissingCRDPolicy(ft.MissingCRDPolicy)
+			if err := validateMissingCRDPolicy(target.MissingCRDPolicy,
+				fmt.Sprintf("target %d missingCRDPolicy", i)); err != nil {
+				return scoper.Config{}, err
+			}
+		}
+
 		if target.WatchGVK.Kind == "" {
 			return scoper.Config{}, fmt.Errorf("target %d: watchGVK.kind is required", i)
 		}
@@ -180,4 +203,14 @@ func convertConfig(fc fileConfig) (scoper.Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// validateMissingCRDPolicy rejects invalid policy values at config load time,
+// before the manager is created, so typos fail fast with a clear message.
+func validateMissingCRDPolicy(policy scoper.MissingCRDPolicy, field string) error {
+	if policy != scoper.MissingCRDFail && policy != scoper.MissingCRDDefer {
+		return fmt.Errorf("%s: invalid value %q (must be %q or %q)",
+			field, policy, scoper.MissingCRDFail, scoper.MissingCRDDefer)
+	}
+	return nil
 }

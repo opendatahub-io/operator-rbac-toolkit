@@ -98,6 +98,22 @@ var (
 		},
 		[]string{"result"},
 	)
+
+	deferredTargetsPending = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "rbac_scoper_deferred_targets_pending",
+			Help: "Targets whose CRD is not yet available and whose controller is therefore not registered (1=pending, 0=registered or shut down)",
+		},
+		[]string{"gvk"},
+	)
+
+	deferredRegistrationsTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "rbac_scoper_deferred_registrations_total",
+			Help: "Controllers registered after their CRD became available",
+		},
+		[]string{"gvk"},
+	)
 )
 
 func init() {
@@ -114,5 +130,7 @@ func init() {
 		webhookAlreadyExistsTotal,
 		webhookErrorsTotal,
 		labelTriggerEvaluationsTotal,
+		deferredTargetsPending,
+		deferredRegistrationsTotal,
 	)
 }
