@@ -30,10 +30,10 @@ type testCRStatus struct {
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 
-func (t *testCR) GetConditions() []metav1.Condition      { return t.Status.Conditions }
-func (t *testCR) SetConditions(c []metav1.Condition)      { t.Status.Conditions = c }
-func (t *testCR) DeepCopyObject() runtime.Object          { return t.deepCopy() }
-func (t *testCR) GetObjectKind() schema.ObjectKind        { return &t.TypeMeta }
+func (t *testCR) GetConditions() []metav1.Condition  { return t.Status.Conditions }
+func (t *testCR) SetConditions(c []metav1.Condition) { t.Status.Conditions = c }
+func (t *testCR) DeepCopyObject() runtime.Object     { return t.deepCopy() }
+func (t *testCR) GetObjectKind() schema.ObjectKind   { return &t.TypeMeta }
 
 // testCRList is required for fake client scheme registration.
 type testCRList struct {
@@ -429,14 +429,37 @@ func TestCalculateBackoff(t *testing.T) {
 }
 
 func TestParseForbiddenMessage(t *testing.T) {
-	err := errors.NewForbidden(
-		schema.GroupResource{Group: "", Resource: "secrets"},
-		"my-secret",
-		fmt.Errorf("user cannot get secrets"),
-	)
-	msg := parseForbiddenMessage(err)
-	if msg == "" {
-		t.Error("parseForbiddenMessage returned empty string")
+	cases := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{
+			name: "status error uses ErrStatus.Message",
+			err: errors.NewForbidden(
+				schema.GroupResource{Group: "", Resource: "secrets"},
+				"my-secret",
+				fmt.Errorf("user cannot get secrets"),
+			),
+			want: "secrets \"my-secret\" is forbidden: user cannot get secrets",
+		},
+		{
+			name: "plain error with forbidden marker",
+			err:  fmt.Errorf("wrapped: forbidden: User cannot get resource"),
+			want: "forbidden: User cannot get resource",
+		},
+		{
+			name: "plain error without marker",
+			err:  fmt.Errorf("some other error"),
+			want: "some other error",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := parseForbiddenMessage(tc.err); got != tc.want {
+				t.Errorf("parseForbiddenMessage = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
