@@ -98,12 +98,14 @@ func (r *MyReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Re
 
 ## Compatibility
 
-| Component | Min K8s | Notes |
-|-----------|---------|-------|
-| Core (graceful, scoper, audit, SA protection, impersonation) | 1.25+ | Standard RBAC + controller-runtime |
+| Component | Kubernetes support | Notes |
+|-----------|--------------------|-------|
+| Core (graceful, scoper, audit, SA protection, impersonation) | Tested against 1.37 | Built on k8s.io v0.37 and controller-runtime v0.25.3 |
 | VAP templates | **1.30+** | ValidatingAdmissionPolicy GA |
 
-OpenShift: VAPs available from 4.17+ (K8s 1.30). Core components work on 4.14+.
+The core components only use long-stable APIs (RBAC, SSAR, admission webhooks), but the library stack is the k8s.io v0.37 line and controller-runtime v0.25.3, which upstream tests against Kubernetes 1.37. Older clusters may work via client-go skew, but this project does not test or guarantee that. Adopting components on older stacks should bump their own dependencies first.
+
+OpenShift: VAPs available from 4.17+ (K8s 1.30). Building the toolkit requires Go 1.27+.
 
 ## Performance
 

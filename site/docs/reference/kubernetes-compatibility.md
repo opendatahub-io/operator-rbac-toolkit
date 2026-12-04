@@ -6,17 +6,17 @@ This page documents the minimum Kubernetes version required for each toolkit com
 
 ## Component Compatibility
 
-| Component | Minimum K8s Version | Notes |
+| Component | Kubernetes support | Notes |
 |-----------|--------------------|----- |
-| Graceful Degradation Library | 1.25+ | Uses SelfSubjectAccessReview (stable since 1.0) |
-| RBAC Scoping Controller | 1.25+ | Uses standard RBAC resources and controller-runtime |
-| SA Protection Webhook | 1.25+ | ValidatingWebhookConfiguration (stable since 1.16) |
-| Impersonation Guard | 1.25+ | Modifies standard ClusterRole resources |
-| RBAC Audit | 1.25+ | Reads standard RBAC resources |
+| Graceful Degradation Library | Tested against 1.37 | Uses SelfSubjectAccessReview (stable since 1.0) |
+| RBAC Scoping Controller | Tested against 1.37 | Uses standard RBAC resources and controller-runtime |
+| SA Protection Webhook | Tested against 1.37 | ValidatingWebhookConfiguration (stable since 1.16) |
+| Impersonation Guard | Tested against 1.37 | Modifies standard ClusterRole resources |
+| RBAC Audit | Tested against 1.37 | Reads standard RBAC resources |
 | VAP Templates | 1.30+ | ValidatingAdmissionPolicy GA in 1.30 |
 | KEP-4601 (Authorization with Selectors) | 1.31+ (alpha) | Future direction, not a current dependency |
 
-The core components (graceful degradation library, scoping controller, SA protection webhook, impersonation guard, RBAC audit) all work on Kubernetes 1.25 and later. The VAP templates require Kubernetes 1.30+ where ValidatingAdmissionPolicy reached GA.
+The core components only use long-stable APIs, but the toolkit is built on the k8s.io v0.37 library line and controller-runtime v0.25.3, which upstream tests against Kubernetes 1.37. Older clusters may work through client-go version skew, but this project does not test or guarantee that. Components on older dependency stacks should bump their own stack before adopting the toolkit. Building the toolkit requires Go 1.27+.
 
 ---
 

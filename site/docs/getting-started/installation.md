@@ -24,14 +24,14 @@ No package requires any other. The graceful degradation library (`pkg/graceful`)
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
-| Go | 1.25+ | Required for building |
-| Kubernetes | 1.25+ | Minimum cluster version for API compatibility |
+| Go | 1.27+ | Required for building |
+| Kubernetes | Tested against 1.37 | See note below |
 | Kubernetes (for VAP templates) | 1.30+ | ValidatingAdmissionPolicy reached GA in 1.30 |
-| controller-runtime | v0.22+ | Build dependency (requires k8s client-go v0.34+) |
+| controller-runtime | v0.25.3 | Build dependency (k8s.io v0.37 line) |
 
 Your operator must be built with [controller-runtime](https://github.com/kubernetes-sigs/controller-runtime) (Operator SDK, Kubebuilder, or equivalent).
 
-**Note on version requirements.** The minimum cluster version (1.25+) refers to API compatibility. Build dependencies require controller-runtime v0.22+ (k8s client-go v0.34+). Kubernetes maintains backward API compatibility, so binaries built with newer client-go work against older clusters.
+**Note on version requirements.** The toolkit is built on the k8s.io v0.37 library line and controller-runtime v0.25.3, which upstream tests against Kubernetes 1.37. The core components only use long-stable APIs, so older clusters may work through client-go version skew, but this project does not test or guarantee that. Operators on older dependency stacks should bump their own stack before adopting the toolkit.
 
 ## What to Import
 
