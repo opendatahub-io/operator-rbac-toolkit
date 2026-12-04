@@ -84,18 +84,18 @@ func TestRBACHealthHandler_ReturnsJSON(t *testing.T) {
 	cfg := Config{
 		Targets: []ScopingTarget{
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-				TargetSA:              types.NamespacedName{Name: "sa1", Namespace: "ns1"},
-				ClusterRoleName:       "test-role-1",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+				TargetSA:               types.NamespacedName{Name: "sa1", Namespace: "ns1"},
+				ClusterRoleName:        "test-role-1",
 				ManagedRoleBindingName: "managed-rb-1",
-				WebhookProvisioning:   true,
+				WebhookProvisioning:    true,
 			},
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
-				TargetSA:              types.NamespacedName{Name: "sa2", Namespace: "ns2"},
-				ClusterRoleName:       "test-role-2",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
+				TargetSA:               types.NamespacedName{Name: "sa2", Namespace: "ns2"},
+				ClusterRoleName:        "test-role-2",
 				ManagedRoleBindingName: "managed-rb-2",
-				WebhookProvisioning:   false,
+				WebhookProvisioning:    false,
 			},
 		},
 	}
@@ -185,15 +185,15 @@ func TestRBACHealthHandler_HealthyWhenAllClusterRolesExist(t *testing.T) {
 	cfg := Config{
 		Targets: []ScopingTarget{
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-				TargetSA:              types.NamespacedName{Name: "sa1", Namespace: "ns1"},
-				ClusterRoleName:       "role-1",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+				TargetSA:               types.NamespacedName{Name: "sa1", Namespace: "ns1"},
+				ClusterRoleName:        "role-1",
 				ManagedRoleBindingName: "rb-1",
 			},
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
-				TargetSA:              types.NamespacedName{Name: "sa2", Namespace: "ns2"},
-				ClusterRoleName:       "role-2",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
+				TargetSA:               types.NamespacedName{Name: "sa2", Namespace: "ns2"},
+				ClusterRoleName:        "role-2",
 				ManagedRoleBindingName: "rb-2",
 			},
 		},
@@ -233,15 +233,15 @@ func TestRBACHealthHandler_UnhealthyWhenClusterRoleMissing(t *testing.T) {
 	cfg := Config{
 		Targets: []ScopingTarget{
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-				TargetSA:              types.NamespacedName{Name: "sa1", Namespace: "ns1"},
-				ClusterRoleName:       "role-1",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+				TargetSA:               types.NamespacedName{Name: "sa1", Namespace: "ns1"},
+				ClusterRoleName:        "role-1",
 				ManagedRoleBindingName: "rb-1",
 			},
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
-				TargetSA:              types.NamespacedName{Name: "sa2", Namespace: "ns2"},
-				ClusterRoleName:       "missing-role",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
+				TargetSA:               types.NamespacedName{Name: "sa2", Namespace: "ns2"},
+				ClusterRoleName:        "missing-role",
 				ManagedRoleBindingName: "rb-2",
 			},
 		},
@@ -290,15 +290,15 @@ func TestRBACHealthzCheck_PassWhenAllClusterRolesExist(t *testing.T) {
 	cfg := Config{
 		Targets: []ScopingTarget{
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-				TargetSA:              types.NamespacedName{Name: "sa1", Namespace: "ns1"},
-				ClusterRoleName:       "role-1",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+				TargetSA:               types.NamespacedName{Name: "sa1", Namespace: "ns1"},
+				ClusterRoleName:        "role-1",
 				ManagedRoleBindingName: "rb-1",
 			},
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
-				TargetSA:              types.NamespacedName{Name: "sa2", Namespace: "ns2"},
-				ClusterRoleName:       "role-2",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
+				TargetSA:               types.NamespacedName{Name: "sa2", Namespace: "ns2"},
+				ClusterRoleName:        "role-2",
 				ManagedRoleBindingName: "rb-2",
 			},
 		},
@@ -326,15 +326,15 @@ func TestRBACHealthzCheck_FailWhenClusterRoleMissing(t *testing.T) {
 	cfg := Config{
 		Targets: []ScopingTarget{
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-				TargetSA:              types.NamespacedName{Name: "sa1", Namespace: "ns1"},
-				ClusterRoleName:       "role-1",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+				TargetSA:               types.NamespacedName{Name: "sa1", Namespace: "ns1"},
+				ClusterRoleName:        "role-1",
 				ManagedRoleBindingName: "rb-1",
 			},
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
-				TargetSA:              types.NamespacedName{Name: "sa2", Namespace: "ns2"},
-				ClusterRoleName:       "missing-role",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
+				TargetSA:               types.NamespacedName{Name: "sa2", Namespace: "ns2"},
+				ClusterRoleName:        "missing-role",
 				ManagedRoleBindingName: "rb-2",
 			},
 		},
@@ -361,15 +361,15 @@ func TestRBACHealthzCheck_FailWhenMultipleClusterRolesMissing(t *testing.T) {
 	cfg := Config{
 		Targets: []ScopingTarget{
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-				TargetSA:              types.NamespacedName{Name: "sa1", Namespace: "ns1"},
-				ClusterRoleName:       "missing-role-1",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+				TargetSA:               types.NamespacedName{Name: "sa1", Namespace: "ns1"},
+				ClusterRoleName:        "missing-role-1",
 				ManagedRoleBindingName: "rb-1",
 			},
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
-				TargetSA:              types.NamespacedName{Name: "sa2", Namespace: "ns2"},
-				ClusterRoleName:       "missing-role-2",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing2"},
+				TargetSA:               types.NamespacedName{Name: "sa2", Namespace: "ns2"},
+				ClusterRoleName:        "missing-role-2",
 				ManagedRoleBindingName: "rb-2",
 			},
 		},
@@ -457,9 +457,9 @@ func TestRBACHealthHandler_OrphanRoleBindings(t *testing.T) {
 	cfg := Config{
 		Targets: []ScopingTarget{
 			{
-				WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-				TargetSA:              types.NamespacedName{Name: "sa1", Namespace: "ns1"},
-				ClusterRoleName:       "role-1",
+				WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+				TargetSA:               types.NamespacedName{Name: "sa1", Namespace: "ns1"},
+				ClusterRoleName:        "role-1",
 				ManagedRoleBindingName: "managed-rb",
 			},
 		},

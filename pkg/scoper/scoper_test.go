@@ -194,9 +194,9 @@ func TestIsNamespaceAllowed(t *testing.T) {
 
 	t.Run("denied by deny list", func(t *testing.T) {
 		rec, _ := NewScopingReconciler(c, ScopingTarget{
-			WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-			TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-			ClusterRoleName:       "role",
+			WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
 		}, DenyListConfig{Namespaces: []string{"kube-system"}}, record.NewFakeRecorder(10))
 
@@ -207,9 +207,9 @@ func TestIsNamespaceAllowed(t *testing.T) {
 
 	t.Run("allowed without selector", func(t *testing.T) {
 		rec, _ := NewScopingReconciler(c, ScopingTarget{
-			WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-			TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-			ClusterRoleName:       "role",
+			WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
 		}, DenyListConfig{}, record.NewFakeRecorder(10))
 
@@ -220,11 +220,11 @@ func TestIsNamespaceAllowed(t *testing.T) {
 
 	t.Run("allowed by selector match", func(t *testing.T) {
 		rec, _ := NewScopingReconciler(c, ScopingTarget{
-			WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-			TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-			ClusterRoleName:       "role",
+			WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
-			NamespaceSelector:     &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
+			NamespaceSelector:      &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
 		}, DenyListConfig{}, record.NewFakeRecorder(10))
 
 		if !rec.isNamespaceAllowed(context.Background(), "labeled-ns") {
@@ -234,11 +234,11 @@ func TestIsNamespaceAllowed(t *testing.T) {
 
 	t.Run("denied by selector mismatch", func(t *testing.T) {
 		rec, _ := NewScopingReconciler(c, ScopingTarget{
-			WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-			TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-			ClusterRoleName:       "role",
+			WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
-			NamespaceSelector:     &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
+			NamespaceSelector:      &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
 		}, DenyListConfig{}, record.NewFakeRecorder(10))
 
 		if rec.isNamespaceAllowed(context.Background(), "unlabeled-ns") {
@@ -248,11 +248,11 @@ func TestIsNamespaceAllowed(t *testing.T) {
 
 	t.Run("denied when namespace not found", func(t *testing.T) {
 		rec, _ := NewScopingReconciler(c, ScopingTarget{
-			WatchGVK:              schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
-			TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-			ClusterRoleName:       "role",
+			WatchGVK:               schema.GroupVersionKind{Group: "test", Version: "v1", Kind: "Thing"},
+			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
-			NamespaceSelector:     &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
+			NamespaceSelector:      &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
 		}, DenyListConfig{}, record.NewFakeRecorder(10))
 
 		if rec.isNamespaceAllowed(context.Background(), "nonexistent-ns") {
@@ -268,9 +268,9 @@ func TestIsNamespaceAllowed(t *testing.T) {
 func TestDriftDetection_RoleRefDrift(t *testing.T) {
 	scheme := testScheme()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "controller-sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "correct-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "controller-sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "correct-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -315,9 +315,9 @@ func TestDriftDetection_RoleRefDrift(t *testing.T) {
 func TestDriftDetection_SubjectsDrift(t *testing.T) {
 	scheme := testScheme()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "correct-sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "my-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "correct-sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "my-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -369,9 +369,9 @@ func TestDriftDetection_SubjectsDrift(t *testing.T) {
 func TestDriftDetection_NoDrift(t *testing.T) {
 	scheme := testScheme()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "controller-sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "my-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "controller-sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "my-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -442,9 +442,9 @@ func TestEnsureOwnerReference_UsesPatch(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
@@ -504,12 +504,12 @@ func TestDefaultDenyList_EmptyControllerNamespace(t *testing.T) {
 
 func TestValidateTarget_RejectsWebhookWithTargetNamespaceSource(t *testing.T) {
 	target := ScopingTarget{
-		WatchGVK:            schema.GroupVersionKind{Kind: "Foo"},
-		TargetSA:            types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:     "role",
+		WatchGVK:               schema.GroupVersionKind{Kind: "Foo"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "binding",
-		WebhookProvisioning: true,
-		TargetNamespaceSource: &NamespaceSource{FieldPath: ".spec.namespace"},
+		WebhookProvisioning:    true,
+		TargetNamespaceSource:  &NamespaceSource{FieldPath: ".spec.namespace"},
 	}
 	err := validateTarget(target)
 	if err == nil {
@@ -519,12 +519,12 @@ func TestValidateTarget_RejectsWebhookWithTargetNamespaceSource(t *testing.T) {
 
 func TestValidateTarget_RejectsLabelTriggerWithTargetNamespaceSource(t *testing.T) {
 	target := ScopingTarget{
-		WatchGVK:            schema.GroupVersionKind{Kind: "Foo"},
-		TargetSA:            types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:     "role",
+		WatchGVK:               schema.GroupVersionKind{Kind: "Foo"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "binding",
-		NamespaceLabelTrigger: &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
-		TargetNamespaceSource: &NamespaceSource{FieldPath: ".spec.namespace"},
+		NamespaceLabelTrigger:  &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
+		TargetNamespaceSource:  &NamespaceSource{FieldPath: ".spec.namespace"},
 	}
 	err := validateTarget(target)
 	if err == nil {
@@ -541,11 +541,11 @@ func TestValidateTarget_RejectsUnsafeFieldPath(t *testing.T) {
 	}
 	for _, fp := range unsafePaths {
 		target := ScopingTarget{
-			WatchGVK:              schema.GroupVersionKind{Kind: "Foo"},
-			TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-			ClusterRoleName:       "role",
+			WatchGVK:               schema.GroupVersionKind{Kind: "Foo"},
+			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "binding",
-			TargetNamespaceSource: &NamespaceSource{FieldPath: fp},
+			TargetNamespaceSource:  &NamespaceSource{FieldPath: fp},
 		}
 		err := validateTarget(target)
 		if err == nil {
@@ -558,11 +558,11 @@ func TestValidateTarget_AcceptsSafeFieldPath(t *testing.T) {
 	safePaths := []string{".spec.namespace", ".spec.target.namespace", "spec.ns"}
 	for _, fp := range safePaths {
 		target := ScopingTarget{
-			WatchGVK:              schema.GroupVersionKind{Kind: "Foo"},
-			TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-			ClusterRoleName:       "role",
+			WatchGVK:               schema.GroupVersionKind{Kind: "Foo"},
+			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "binding",
-			TargetNamespaceSource: &NamespaceSource{FieldPath: fp},
+			TargetNamespaceSource:  &NamespaceSource{FieldPath: fp},
 		}
 		err := validateTarget(target)
 		if err != nil {
@@ -577,35 +577,35 @@ func TestValidateTarget_AcceptsSafeFieldPath(t *testing.T) {
 
 func TestParsePendingOwner(t *testing.T) {
 	tests := []struct {
-		name        string
-		annotation  string
-		wantNS      string
-		wantName    string
-		wantErr     bool
+		name       string
+		annotation string
+		wantNS     string
+		wantName   string
+		wantErr    bool
 	}{
 		{
-			name:        "valid annotation",
-			annotation:  "test-ns/my-cr/test.io/v1/MyKind/2026-07-09T10:00:00Z",
-			wantNS:      "test-ns",
-			wantName:    "my-cr",
-			wantErr:     false,
+			name:       "valid annotation",
+			annotation: "test-ns/my-cr/test.io/v1/MyKind/2026-07-09T10:00:00Z",
+			wantNS:     "test-ns",
+			wantName:   "my-cr",
+			wantErr:    false,
 		},
 		{
-			name:        "valid annotation with empty group",
-			annotation:  "default/my-cr//v1/Pod/2026-07-09T10:00:00Z",
-			wantNS:      "default",
-			wantName:    "my-cr",
-			wantErr:     false,
+			name:       "valid annotation with empty group",
+			annotation: "default/my-cr//v1/Pod/2026-07-09T10:00:00Z",
+			wantNS:     "default",
+			wantName:   "my-cr",
+			wantErr:    false,
 		},
 		{
-			name:        "invalid format - too few parts",
-			annotation:  "test-ns/my-cr/test.io",
-			wantErr:     true,
+			name:       "invalid format - too few parts",
+			annotation: "test-ns/my-cr/test.io",
+			wantErr:    true,
 		},
 		{
-			name:        "invalid timestamp",
-			annotation:  "test-ns/my-cr/test.io/v1/MyKind/not-a-timestamp",
-			wantErr:     true,
+			name:       "invalid timestamp",
+			annotation: "test-ns/my-cr/test.io/v1/MyKind/not-a-timestamp",
+			wantErr:    true,
 		},
 	}
 
@@ -673,9 +673,9 @@ func TestBackfillPendingOwner_MatchingCR(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "test-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
@@ -747,9 +747,9 @@ func TestBackfillPendingOwner_NonMatchingCR(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "test-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
@@ -813,9 +813,9 @@ func TestBackfillPendingOwner_PastTTL_NoRequeue(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "test-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
@@ -877,9 +877,9 @@ func TestBackfillPendingOwner_CRWithEmptyUID(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "test-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
@@ -939,9 +939,9 @@ func TestBackfillPendingOwner_NoPendingOwner(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
-		ClusterRoleName:       "test-role",
+		WatchGVK:               schema.GroupVersionKind{Group: "test.io", Version: "v1", Kind: "MyResource"},
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "operator-ns"},
+		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))

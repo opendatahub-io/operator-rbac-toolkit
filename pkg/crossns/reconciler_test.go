@@ -496,8 +496,8 @@ func TestApply_PreservesExistingLabels(t *testing.T) {
 			Name:      "my-role",
 			Namespace: "ns",
 			Labels: map[string]string{
-				ManagedLabelKey:    ManagedLabelValue,
-				"external/label":   "keep-me",
+				ManagedLabelKey:  ManagedLabelValue,
+				"external/label": "keep-me",
 			},
 		},
 		Rules: basicRules(),

@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	pflag "github.com/spf13/pflag"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -12,7 +13,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	pflag "github.com/spf13/pflag"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	sigsyaml "sigs.k8s.io/yaml"
@@ -26,8 +26,8 @@ import (
 type fileConfig struct {
 	ControllerNamespace string              `yaml:"controllerNamespace"`
 	CleanupInterval     string              `yaml:"cleanupInterval"`
-	DenyList            fileDenyListConfig   `yaml:"denyList"`
-	Targets             []fileScopingTarget  `yaml:"targets"`
+	DenyList            fileDenyListConfig  `yaml:"denyList"`
+	Targets             []fileScopingTarget `yaml:"targets"`
 }
 
 type fileDenyListConfig struct {
@@ -36,7 +36,7 @@ type fileDenyListConfig struct {
 }
 
 type fileScopingTarget struct {
-	WatchGVK               fileGVK              `yaml:"watchGVK"`
+	WatchGVK               fileGVK               `yaml:"watchGVK"`
 	TargetSA               fileNamespacedName    `yaml:"targetSA"`
 	ClusterRoleName        string                `yaml:"clusterRoleName"`
 	ManagedRoleBindingName string                `yaml:"managedRoleBindingName"`

@@ -8,11 +8,11 @@ import (
 )
 
 type ScopingTarget struct {
-	WatchGVK              schema.GroupVersionKind
-	ClusterRoleName       string
+	WatchGVK               schema.GroupVersionKind
+	ClusterRoleName        string
 	ManagedRoleBindingName string
-	NamespaceSelector     *metav1.LabelSelector
-	TargetNamespaceSource *NamespaceSource
+	NamespaceSelector      *metav1.LabelSelector
+	TargetNamespaceSource  *NamespaceSource
 
 	// Resource is the plural resource name (e.g. "networkpolicies"). When empty,
 	// the webhook handler derives it from WatchGVK.Kind via pluralize().
@@ -67,9 +67,9 @@ type NamespaceSource struct {
 }
 
 type Config struct {
-	Targets          []ScopingTarget
-	DenyList         DenyListConfig
-	CleanupInterval  metav1.Duration
+	Targets             []ScopingTarget
+	DenyList            DenyListConfig
+	CleanupInterval     metav1.Duration
 	ControllerNamespace string
 }
 

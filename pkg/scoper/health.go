@@ -13,11 +13,11 @@ import (
 
 // TargetHealthStatus represents the health status of a single scoping target.
 type TargetHealthStatus struct {
-	Name                 string `json:"name"`
-	ClusterRoleExists    bool   `json:"clusterRoleExists"`
-	ManagedRoleBindings  int    `json:"managedRoleBindings"`
-	OrphanRoleBindings   int    `json:"orphanRoleBindings"`
-	WebhookProvisioning  bool   `json:"webhookProvisioning"`
+	Name                string `json:"name"`
+	ClusterRoleExists   bool   `json:"clusterRoleExists"`
+	ManagedRoleBindings int    `json:"managedRoleBindings"`
+	OrphanRoleBindings  int    `json:"orphanRoleBindings"`
+	WebhookProvisioning bool   `json:"webhookProvisioning"`
 }
 
 // RBACHealthResponse is the JSON structure returned by RBACHealthHandler.
@@ -85,7 +85,7 @@ func RBACHealthHandler(cfg Config, c client.Client) http.Handler {
 			Targets:           targets,
 			Healthy:           allHealthy,
 			WebhookRegistered: false, // placeholder, webhook registration check can be added later
-			LastFullResync:    "",     // placeholder for future resync tracking
+			LastFullResync:    "",    // placeholder for future resync tracking
 		}
 		if listErr != nil {
 			response.Healthy = false

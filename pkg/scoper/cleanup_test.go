@@ -43,9 +43,9 @@ func TestCleanupPendingOwner_WithinTTL_NoDelete(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -102,9 +102,9 @@ func TestCleanupPendingOwner_PastTTL_CRExists_NoDelete(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb, cr).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -150,9 +150,9 @@ func TestCleanupPendingOwner_PastTTL_CRGone_Deletes(t *testing.T) {
 	// No CR exists
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -197,9 +197,9 @@ func TestCleanupPendingOwner_MalformedAnnotation_NoDelete(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -259,9 +259,9 @@ func TestCleanupRoleBinding_WithOwnerAnnotation_ValidEntries(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb, cr).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -306,9 +306,9 @@ func TestCleanupRoleBinding_WithPendingOwner(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -346,9 +346,9 @@ func TestCleanupRoleBinding_OwnerDeleted_IsOrphan(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -400,9 +400,9 @@ func TestCleanupRoleBinding_OwnerReplacedWithDifferentUID_IsOrphan(t *testing.T)
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb, cr).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
@@ -457,11 +457,11 @@ func TestCleanupRoleBinding_CrossNamespace_WrongResolvedNamespace(t *testing.T) 
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb, cr).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
-		TargetNamespaceSource: &NamespaceSource{FieldPath: ".spec.targetNamespace"},
+		TargetNamespaceSource:  &NamespaceSource{FieldPath: ".spec.targetNamespace"},
 	}
 
 	reconciler := &CleanupReconciler{Client: c, Targets: []ScopingTarget{target}}
@@ -497,9 +497,9 @@ func TestCleanupRoleBinding_EmptyAnnotation_NotOrphan(t *testing.T) {
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(rb).Build()
 	target := ScopingTarget{
-		WatchGVK:              gvk,
-		TargetSA:              types.NamespacedName{Name: "sa", Namespace: "ns"},
-		ClusterRoleName:       "role",
+		WatchGVK:               gvk,
+		TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
+		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
 
