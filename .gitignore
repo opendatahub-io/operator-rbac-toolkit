@@ -1,5 +1,6 @@
 # Binaries
 /scoper
+/kubebuilder-plugin
 *.exe
 
 # IDE
