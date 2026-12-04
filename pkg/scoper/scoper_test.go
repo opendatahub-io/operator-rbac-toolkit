@@ -404,7 +404,7 @@ func TestDriftDetection_NoDrift(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// ensureOwnerReference patch test (MAJOR 3)
+// ensureOwnerReference patch test
 // ---------------------------------------------------------------------------
 
 func TestEnsureOwnerReference_UsesPatch(t *testing.T) {

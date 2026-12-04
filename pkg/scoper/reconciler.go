@@ -186,7 +186,8 @@ func (r *ScopingReconciler) ensureRoleBinding(ctx context.Context, cr *unstructu
 		})
 	}
 
-	// CRITICAL 1: wrap annotation update in retry-on-conflict
+	// Owner annotation updates race with other reconcilers touching the same
+	// RoleBinding, so re-fetch and update inside retry-on-conflict.
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		current := &rbacv1.RoleBinding{}
 		if err := r.Get(ctx, rbName, current); err != nil {

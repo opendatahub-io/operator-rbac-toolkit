@@ -60,9 +60,9 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 			)
 		}
 
-		// MAJOR 6: Check CRD availability before completing the controller.
-		// If the CRD for the watched GVK doesn't exist yet, the informer will fail.
-		// Log a warning and skip this target rather than failing startup.
+		// If the CRD for the watched GVK doesn't exist yet, the informer will
+		// fail, so check availability before completing the controller. Log a
+		// warning and skip this target rather than failing startup.
 		// TODO: implement exponential backoff retry for CRD availability,
 		// re-registering the controller once the CRD becomes available.
 		if !isCRDAvailable(mgr, target.WatchGVK) {

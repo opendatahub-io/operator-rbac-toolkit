@@ -35,7 +35,7 @@ func RBACHealthHandler(cfg Config, c client.Client) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
-		// Single cluster-wide list call for all managed RoleBindings (MINOR 8 optimization)
+		// Single cluster-wide list call for all managed RoleBindings.
 		rbList := &rbacv1.RoleBindingList{}
 		var listErr error
 		if err := c.List(ctx, rbList, client.MatchingLabels{ManagedLabelKey: ManagedLabelValue}); err != nil {

@@ -719,7 +719,7 @@ func TestDo_ForbiddenError_ManagedRoleBindingName_RoleBindingExists(t *testing.T
 }
 
 // ---------------------------------------------------------------------------
-// extractVerbFromMessage tests (MINOR 11)
+// extractVerbFromMessage tests
 // ---------------------------------------------------------------------------
 
 func TestExtractVerbFromMessage(t *testing.T) {
@@ -753,7 +753,7 @@ func TestExtractVerbFromMessage(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// WithDirectReader tests (MINOR 14)
+// WithDirectReader tests
 // ---------------------------------------------------------------------------
 
 func TestDo_ForbiddenError_DirectReader_RoleBindingMissing(t *testing.T) {
