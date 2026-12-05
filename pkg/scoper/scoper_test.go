@@ -14,7 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/client-go/tools/record"
+	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
@@ -198,7 +198,7 @@ func TestIsNamespaceAllowed(t *testing.T) {
 			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
 			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
-		}, DenyListConfig{Namespaces: []string{"kube-system"}}, record.NewFakeRecorder(10))
+		}, DenyListConfig{Namespaces: []string{"kube-system"}}, events.NewFakeRecorder(10))
 
 		if rec.isNamespaceAllowed(context.Background(), "kube-system") {
 			t.Error("kube-system should be denied")
@@ -211,7 +211,7 @@ func TestIsNamespaceAllowed(t *testing.T) {
 			TargetSA:               types.NamespacedName{Name: "sa", Namespace: "ns"},
 			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
-		}, DenyListConfig{}, record.NewFakeRecorder(10))
+		}, DenyListConfig{}, events.NewFakeRecorder(10))
 
 		if !rec.isNamespaceAllowed(context.Background(), "labeled-ns") {
 			t.Error("labeled-ns should be allowed with no selector")
@@ -225,7 +225,7 @@ func TestIsNamespaceAllowed(t *testing.T) {
 			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
 			NamespaceSelector:      &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
-		}, DenyListConfig{}, record.NewFakeRecorder(10))
+		}, DenyListConfig{}, events.NewFakeRecorder(10))
 
 		if !rec.isNamespaceAllowed(context.Background(), "labeled-ns") {
 			t.Error("labeled-ns should match selector env=prod")
@@ -239,7 +239,7 @@ func TestIsNamespaceAllowed(t *testing.T) {
 			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
 			NamespaceSelector:      &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
-		}, DenyListConfig{}, record.NewFakeRecorder(10))
+		}, DenyListConfig{}, events.NewFakeRecorder(10))
 
 		if rec.isNamespaceAllowed(context.Background(), "unlabeled-ns") {
 			t.Error("unlabeled-ns should not match selector env=prod")
@@ -253,7 +253,7 @@ func TestIsNamespaceAllowed(t *testing.T) {
 			ClusterRoleName:        "role",
 			ManagedRoleBindingName: "rb",
 			NamespaceSelector:      &metav1.LabelSelector{MatchLabels: map[string]string{"env": "prod"}},
-		}, DenyListConfig{}, record.NewFakeRecorder(10))
+		}, DenyListConfig{}, events.NewFakeRecorder(10))
 
 		if rec.isNamespaceAllowed(context.Background(), "nonexistent-ns") {
 			t.Error("nonexistent namespace should not be allowed")
@@ -295,7 +295,7 @@ func TestDriftDetection_RoleRefDrift(t *testing.T) {
 	}
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(existingRB).Build()
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.ensureRoleBindingSpec(context.Background(), existingRB, "target-ns", target.TargetSA)
 	if err != nil {
@@ -341,7 +341,7 @@ func TestDriftDetection_SubjectsDrift(t *testing.T) {
 	}
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(existingRB).Build()
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.ensureRoleBindingSpec(context.Background(), existingRB, "target-ns", target.TargetSA)
 	if err != nil {
@@ -395,7 +395,7 @@ func TestDriftDetection_NoDrift(t *testing.T) {
 	}
 
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(existingRB).Build()
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.ensureRoleBindingSpec(context.Background(), existingRB, "target-ns", target.TargetSA)
 	if err != nil {
@@ -447,7 +447,7 @@ func TestEnsureOwnerReference_UsesPatch(t *testing.T) {
 		ClusterRoleName:        "role",
 		ManagedRoleBindingName: "managed-rb",
 	}
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.ensureOwnerReference(context.Background(), cr, rb)
 	if err != nil {
@@ -678,7 +678,7 @@ func TestBackfillPendingOwner_MatchingCR(t *testing.T) {
 		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.backfillPendingOwner(context.Background(), cr, "test-ns")
 	if err != nil {
@@ -752,7 +752,7 @@ func TestBackfillPendingOwner_NonMatchingCR(t *testing.T) {
 		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.backfillPendingOwner(context.Background(), cr, "test-ns")
 	// Should return nil (non-matching CRs skip backfill without requeueing)
@@ -818,7 +818,7 @@ func TestBackfillPendingOwner_PastTTL_NoRequeue(t *testing.T) {
 		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.backfillPendingOwner(context.Background(), cr, "test-ns")
 	// Should NOT return error (stops requeueing since TTL expired)
@@ -882,7 +882,7 @@ func TestBackfillPendingOwner_CRWithEmptyUID(t *testing.T) {
 		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.backfillPendingOwner(context.Background(), cr, "test-ns")
 	// Should return nil (skips backfill when UID is empty)
@@ -944,7 +944,7 @@ func TestBackfillPendingOwner_NoPendingOwner(t *testing.T) {
 		ClusterRoleName:        "test-role",
 		ManagedRoleBindingName: "managed-rb",
 	}
-	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, _ := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 
 	err := rec.backfillPendingOwner(context.Background(), cr, "test-ns")
 	if err != nil {

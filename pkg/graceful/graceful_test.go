@@ -55,7 +55,8 @@ func (l *testCRList) DeepCopyObject() runtime.Object {
 
 func (t *testCR) deepCopy() *testCR {
 	out := *t
-	out.ObjectMeta = *t.ObjectMeta.DeepCopy()
+	om := t.ObjectMeta
+	out.ObjectMeta = *om.DeepCopy()
 	if t.Status.Conditions != nil {
 		out.Status.Conditions = make([]metav1.Condition, len(t.Status.Conditions))
 		copy(out.Status.Conditions, t.Status.Conditions)

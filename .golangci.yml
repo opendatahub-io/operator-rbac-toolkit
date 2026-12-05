@@ -1,0 +1,17 @@
+version: "2"
+
+# Local runs: golangci-lint v2.15.0 (brew: golangci-lint). CI pins the same
+# version in .github/workflows/ci.yaml so findings never diverge.
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - ineffassign
+    - unused
+    - misspell
+
+formatters:
+  enable:
+    - gofmt

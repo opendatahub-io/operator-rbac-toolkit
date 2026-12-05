@@ -12,11 +12,11 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/client-go/tools/record"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/recorder"
 )
 
 func Setup(mgr ctrl.Manager, cfg Config) error {
@@ -31,7 +31,7 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 		denyList = DefaultDenyList(cfg.ControllerNamespace)
 	}
 
-	recorder := mgr.GetEventRecorderFor("rbac-scoper")
+	recorder := mgr.GetEventRecorder("rbac-scoper")
 
 	if cfg.MissingCRDPolicy != "" &&
 		cfg.MissingCRDPolicy != MissingCRDFail && cfg.MissingCRDPolicy != MissingCRDDefer {
@@ -138,7 +138,7 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 // targets whose CRD is available and from the deferred registration runnable
 // once a missing CRD appears; controller-runtime supports both, adding
 // controllers to an already-started manager is allowed.
-func buildTargetController(mgr ctrl.Manager, cfg Config, denyList DenyListConfig, recorder record.EventRecorder, i int) error {
+func buildTargetController(mgr ctrl.Manager, cfg Config, denyList DenyListConfig, recorder recorder.EventRecorder, i int) error {
 	target := cfg.Targets[i]
 
 	rec, err := NewScopingReconciler(mgr.GetClient(), target, denyList, recorder)

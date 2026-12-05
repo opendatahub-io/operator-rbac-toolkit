@@ -10,7 +10,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/client-go/tools/record"
+	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
@@ -70,7 +70,7 @@ func TestE2E_OptionA_StaticSA_CreatesRoleBinding(t *testing.T) {
 		ManagedRoleBindingName: "managed-rb",
 		TargetSA:               types.NamespacedName{Name: "operator-sa", Namespace: "operator-ns"},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestE2E_OptionB_SASource_NameOnly_UsesFieldAndCRNamespace(t *testing.T) {
 			NameFieldPath: ".spec.serviceAccountName",
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestE2E_OptionB_SASource_NameAndNamespace_BothFromSpec(t *testing.T) {
 			NamespaceFieldPath: ".spec.serviceAccountNamespace",
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -202,7 +202,7 @@ func TestE2E_OptionB_SASource_MissingNameField_ReturnsError(t *testing.T) {
 			NameFieldPath: ".spec.serviceAccountName",
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -242,7 +242,7 @@ func TestE2E_OptionB_SASource_MissingNamespaceField_ReturnsError(t *testing.T) {
 			NamespaceFieldPath: ".spec.serviceAccountNamespace", // required but absent
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -280,7 +280,7 @@ func TestE2E_OptionC_SAFunc_CreatesRoleBindingWithReturnedSA(t *testing.T) {
 			}
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -320,7 +320,7 @@ func TestE2E_OptionC_SAFunc_EmptyReturn_CreatesRBWithEmptySubject(t *testing.T) 
 		ManagedRoleBindingName: "managed-rb",
 		TargetSAFunc:           func(_ *unstructured.Unstructured) types.NamespacedName { return types.NamespacedName{} },
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -371,7 +371,7 @@ func TestE2E_ManagedRoleBindingNameFunc_TwoCRsSameNamespace_SeparateRoleBindings
 			return "rb-" + cr.GetName()
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -421,7 +421,7 @@ func TestE2E_ManagedRoleBindingNameFunc_WithStaticSA_TwoCRs(t *testing.T) {
 			return "rb-" + cr.GetName()
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -469,7 +469,7 @@ func TestE2E_OptionB_Drift_SAChanges_SubjectUpdated(t *testing.T) {
 			NameFieldPath: ".spec.serviceAccountName",
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -518,7 +518,7 @@ func TestE2E_OptionC_Drift_FuncReturnChanges_SubjectUpdated(t *testing.T) {
 		ManagedRoleBindingName: "managed-rb",
 		TargetSAFunc:           func(_ *unstructured.Unstructured) types.NamespacedName { return returnedSA },
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -657,7 +657,7 @@ func TestE2E_OptionB_Idempotent_SecondReconcileNoop(t *testing.T) {
 		ManagedRoleBindingName: "managed-rb",
 		TargetSASource:         &SASource{NameFieldPath: ".spec.serviceAccountName"},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}
@@ -693,7 +693,7 @@ func TestE2E_OptionC_Idempotent_SecondReconcileNoop(t *testing.T) {
 			return types.NamespacedName{Name: "computed-sa", Namespace: "ops-ns"}
 		},
 	}
-	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, record.NewFakeRecorder(10))
+	rec, err := NewScopingReconciler(c, target, DenyListConfig{}, events.NewFakeRecorder(10))
 	if err != nil {
 		t.Fatalf("NewScopingReconciler: %v", err)
 	}

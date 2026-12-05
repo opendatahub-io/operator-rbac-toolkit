@@ -14,13 +14,13 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+	"sigs.k8s.io/controller-runtime/pkg/recorder"
 )
 
 type ScopingReconciler struct {
@@ -28,10 +28,10 @@ type ScopingReconciler struct {
 	Target   ScopingTarget
 	DenyList DenyListConfig
 	selector labels.Selector
-	recorder record.EventRecorder
+	recorder recorder.EventRecorder
 }
 
-func NewScopingReconciler(c client.Client, target ScopingTarget, denyList DenyListConfig, recorder record.EventRecorder) (*ScopingReconciler, error) {
+func NewScopingReconciler(c client.Client, target ScopingTarget, denyList DenyListConfig, recorder recorder.EventRecorder) (*ScopingReconciler, error) {
 	var selector labels.Selector
 	if target.NamespaceSelector != nil {
 		var err error
@@ -83,8 +83,8 @@ func (r *ScopingReconciler) Reconcile(ctx context.Context, req reconcile.Request
 
 	if err := ValidateClusterRole(ctx, r.Client, r.Target.ClusterRoleName); err != nil {
 		logger.Error(err, "ClusterRole validation failed, requeueing")
-		r.recorder.Eventf(cr, corev1.EventTypeWarning, "ClusterRoleValidationFailed",
-			"ClusterRole %q validation failed: %v", r.Target.ClusterRoleName, err)
+		r.recorder.Eventf(cr, nil, corev1.EventTypeWarning, "ClusterRoleValidationFailed",
+			"Validate", "ClusterRole %q validation failed: %v", r.Target.ClusterRoleName, err)
 		clusterRoleMissing.WithLabelValues(r.Target.ClusterRoleName).Set(1)
 		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
 	}
@@ -347,11 +347,9 @@ func (r *ScopingReconciler) createRoleBinding(ctx context.Context, cr *unstructu
 		}
 		return err
 	}
-	source := "reconciler"
+	source := "reconciler-annotation"
 	if r.isSameNamespace(cr, targetNamespace) {
 		source = "reconciler-owner-ref"
-	} else {
-		source = "reconciler-annotation"
 	}
 	roleBindingCreatedTotal.WithLabelValues(
 		fmt.Sprintf("%s/%s", targetSA.Namespace, targetSA.Name),

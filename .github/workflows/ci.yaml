@@ -9,6 +9,23 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          # Pinned to match the version documented for local runs, so CI and
+          # local findings never diverge.
+          version: v2.15.0
+
   test:
     name: Vet, build, test
     runs-on: ubuntu-latest
