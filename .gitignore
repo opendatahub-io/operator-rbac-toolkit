@@ -7,6 +7,9 @@
 .idea/
 .vscode/
 
+# Working docs (session plans, internal notes)
+.superpowers/
+
 # OS
 .DS_Store
 docs/superpowers/
