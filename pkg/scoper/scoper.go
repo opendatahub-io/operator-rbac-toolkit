@@ -13,6 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/log"
@@ -91,6 +92,8 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 					available: func() (bool, error) {
 						return checkCRDAvailable(mgr.GetRESTMapper(), gvk)
 					},
+					initialBackoff: time.Second,
+					maxBackoff:     time.Minute,
 				}
 				if err := mgr.Add(def); err != nil {
 					return fmt.Errorf("adding deferred registration for target %d: %w", i, err)
@@ -152,7 +155,13 @@ func buildTargetController(mgr ctrl.Manager, cfg Config, denyList DenyListConfig
 	builder := ctrl.NewControllerManagedBy(mgr).
 		Named(fmt.Sprintf("scoper-%d-%s", i, target.ManagedRoleBindingName)).
 		For(watchObj).
-		Owns(&rbacv1.RoleBinding{})
+		// MatchEveryOwner: the scoper sets plain owner references (not
+		// controller-owner references) on managed RoleBindings, because
+		// SetControllerReference would set blockOwnerDeletion, which
+		// OpenShift's OwnerReferencesPermissionEnforcement rejects without
+		// extra RBAC. The default Owns filter (OnlyControllerOwner) would
+		// silently drop RoleBinding events and leave drift uncorrected.
+		Owns(&rbacv1.RoleBinding{}, builder.MatchEveryOwner)
 
 	if target.NamespaceSelector != nil {
 		builder = builder.Watches(
