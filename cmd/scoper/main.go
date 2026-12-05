@@ -108,6 +108,7 @@ func main() {
 
 // loadConfig reads a YAML config file and converts it to a scoper.Config.
 func loadConfig(path string) (scoper.Config, error) {
+	//nolint:gosec // G304: path is the user-provided --config flag; reading it is the point of the flag
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return scoper.Config{}, fmt.Errorf("reading config file: %w", err)

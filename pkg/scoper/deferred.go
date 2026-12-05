@@ -91,6 +91,7 @@ func (d *deferredRegistration) Start(ctx context.Context) error {
 		}
 		// Exponential backoff with jitter, capped at maxBackoff.
 		backoff = min(backoff*2, maxBackoff)
+		//nolint:gosec // G404: jitter only spreads retry timing; no security property depends on it
 		if jitter := time.Duration(rand.Int64N(int64(backoff) / 2)); jitter > 0 {
 			backoff -= jitter
 		}
