@@ -80,6 +80,8 @@ nav:
     - Quick Start: getting-started/quick-start.md
     - Choose Your Deployment: getting-started/choose-your-deployment.md
     - Kubebuilder Plugin: getting-started/kubebuilder-plugin.md
+  - Development:
+    - Testing: development/testing.md
   - Architecture:
     - Overview: architecture/overview.md
     - Graceful Degradation: architecture/graceful-degradation.md

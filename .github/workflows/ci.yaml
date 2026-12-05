@@ -26,6 +26,28 @@ jobs:
           # local findings never diverge.
           version: v2.15.0
 
+  integration:
+    name: Integration (envtest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Cache envtest binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/kubebuilder-envtest
+          key: envtest-${{ runner.os }}-1.37.0
+
+      - name: Install setup-envtest
+        run: go install sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.25
+
+      - name: Run integration tests
+        run: make test-integration
+
   test:
     name: Vet, build, test
     runs-on: ubuntu-latest
