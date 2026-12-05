@@ -37,6 +37,15 @@ var (
 func TestMain(m *testing.M) {
 	logf.SetLogger(zap.New(zap.UseDevMode(false), zap.WriteTo(testLogWriter{})))
 
+	// A plain `go test ./...` must not fail because envtest binaries are
+	// absent; skip visibly instead. The dedicated tier (make test-integration
+	// and the CI Integration job) always sets KUBEBUILDER_ASSETS and fails
+	// loud when the binaries are missing.
+	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
+		fmt.Fprintln(os.Stderr, "skipping integration tests: KUBEBUILDER_ASSETS not set (run: make test-integration)")
+		os.Exit(0)
+	}
+
 	testEnv = &envtest.Environment{
 		BinaryAssetsDirectory: os.Getenv("KUBEBUILDER_ASSETS"),
 	}
