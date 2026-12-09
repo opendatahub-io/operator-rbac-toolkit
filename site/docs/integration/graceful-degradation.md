@@ -98,7 +98,10 @@ func (r *MyReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Re
     // Wrap operations that may fail with Forbidden.
     secrets := &corev1.SecretList{}
     result, err := r.graceful.Do(ctx, r.Client, cr, func() error {
-        return r.List(ctx, secrets, client.InNamespace(cr.Namespace))
+        // Use an uncached reader (mgr.GetAPIReader()): the cached client
+        // would start a cluster-scope informer for Secrets, which needs
+        // list/watch a least-privilege operator does not hold.
+        return r.apiReader.List(ctx, secrets, client.InNamespace(cr.Namespace))
     })
     if err != nil {
         return result, err        // non-Forbidden error, propagate

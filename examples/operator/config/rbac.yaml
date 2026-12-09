@@ -1,0 +1,65 @@
+# The static ClusterRole the scoper binds. This is the ONLY place secret
+# access exists in the example, and nothing binds it cluster-wide: the scoper
+# creates RoleBindings for it, one per labeled namespace with a Dashboard CR.
+# No aggregationRule: that is a hard requirement of the scoper.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: example-dashboard-viewer
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list"]
+
+---
+# The operator's own machinery. Note what is NOT here: any secret verbs.
+# The embedded scoper needs RoleBinding CRUD and bind+get on the specific
+# static ClusterRole (never escalate).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dashboard-operator-manager
+rules:
+  - apiGroups: ["examples.rbac-toolkit.io"]
+    resources: ["dashboards"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["examples.rbac-toolkit.io"]
+    resources: ["dashboards/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Required because the scoping target uses a NamespaceSelector: the scoper
+  # watches namespaces to know which ones carry the admin label.
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Bind the static ClusterRole, scoped by name. Escalation prevention at the
+  # API server level guarantees the operator can bind nothing it does not
+  # already hold: this cannot be used to gain secrets access for itself
+  # cluster-wide, only to grant the listed ClusterRole in namespaces it
+  # manages.
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles"]
+    verbs: ["bind", "get"]
+    resourceNames: ["example-dashboard-viewer"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dashboard-operator-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: dashboard-operator-manager
+subjects:
+  - kind: ServiceAccount
+    name: dashboard-operator
+    namespace: dashboard-operator-system

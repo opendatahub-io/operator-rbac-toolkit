@@ -1,0 +1,11 @@
+apiVersion: examples.rbac-toolkit.io/v1
+kind: Dashboard
+metadata:
+  name: sample-dashboard
+  # Create this in a namespace labeled
+  #   examples.rbac-toolkit.io/scoped: "true"
+  # The scoper only creates RoleBindings in labeled namespaces.
+  # namespace: dashboard-demo
+spec:
+  # configMapName: custom-output-name
+  {}

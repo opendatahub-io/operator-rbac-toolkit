@@ -56,7 +56,7 @@ func (r *MyReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Re
 
     secrets := &corev1.SecretList{}
     result, err := r.graceful.Do(ctx, r.Client, cr, func() error {
-        return r.List(ctx, secrets, client.InNamespace(cr.Namespace))
+        return r.apiReader.List(ctx, secrets, client.InNamespace(cr.Namespace))
     })
     if err != nil {
         return result, err

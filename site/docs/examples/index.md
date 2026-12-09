@@ -1,7 +1,12 @@
 # Examples
 
-Real-world case studies showing how the Operator RBAC Toolkit solves concrete RBAC problems in production Kubernetes operators.
+A runnable reference implementation lives in the repository: [`examples/operator`](https://github.com/opendatahub-io/operator-rbac-toolkit/tree/main/examples/operator).
 
-## Available Examples
+The Dashboard operator is deliberately boring as a workload: it watches `Dashboard` custom resources, lists secrets in the CR namespace, and writes the observed count to a ConfigMap. Everything interesting is the RBAC lifecycle around that list call:
 
-Examples are coming soon. The toolkit has been validated against production operators with 30+ rule ClusterRoles, reducing secret exposure from cluster-wide (43 secrets in kube-system alone) to namespace-scoped (5 secrets in the CR namespace).
+- The operator's ServiceAccount holds no secret permissions.
+- A `Dashboard` CR in an administrator-labeled namespace triggers the embedded scoping controller to create a RoleBinding granting the static `example-dashboard-viewer` ClusterRole in that namespace only.
+- Before the RoleBinding exists, the reconciler degrades gracefully: `PermissionGranted=False` on the CR status, events emitted, backoff retries instead of hot loops.
+- Tampering with the managed RoleBinding is reverted within seconds; deleting the CR garbage-collects it.
+
+The [walkthrough](https://github.com/opendatahub-io/operator-rbac-toolkit/blob/main/examples/operator/README.md) runs the full cycle on a fresh kind cluster: deploy, grant, use, drift, recovery, and cleanup, with every command included.

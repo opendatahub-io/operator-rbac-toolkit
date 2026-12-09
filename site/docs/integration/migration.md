@@ -22,9 +22,12 @@ Each step is independently reversible. You can pause the migration at any point 
 This is additive. No behavior change when permissions are available.
 
 ```go
-// In your reconciler, wrap RBAC-sensitive operations:
+// In your reconciler, wrap RBAC-sensitive operations. List through an
+// uncached reader (mgr.GetAPIReader()): the cached client would start a
+// cluster-scope informer for the listed type, which needs list/watch
+// permissions a least-privilege operator does not hold.
 result, err := r.graceful.Do(ctx, r.Client, cr, func() error {
-    return r.List(ctx, secrets, client.InNamespace(ns))
+    return r.apiReader.List(ctx, secrets, client.InNamespace(ns))
 })
 ```
 
