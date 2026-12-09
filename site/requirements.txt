@@ -1,3 +1,10 @@
-mkdocs-material==9.7.7
-mkdocs-glightbox==0.4.0
-mkdocs-git-revision-date-localized-plugin==1.4.5
+# The site builds with Zensical, the Material for MkDocs creators' successor
+# to the unmaintained MkDocs 1.x. MkDocs 2.0 is a ground-up rewrite that is
+# incompatible with Material and has no plugin system; Zensical builds the
+# existing mkdocs.yml unchanged and provides native implementations of the
+# plugins this site used (glightbox, git-revision-date-localized), so this
+# single package replaces mkdocs-material, mkdocs-glightbox, and
+# mkdocs-git-revision-date-localized-plugin. Migration validated by diffing
+# page output against the previous toolchain: identical page sets.
+# Docs: https://zensical.org/compatibility/mkdocs/
+zensical==0.1.6

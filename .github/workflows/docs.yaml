@@ -31,7 +31,7 @@ jobs:
 
       - name: Build site
         working-directory: site
-        run: mkdocs build
+        run: zensical build --strict
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

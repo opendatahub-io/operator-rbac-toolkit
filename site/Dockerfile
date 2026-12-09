@@ -11,7 +11,7 @@ COPY docs/ docs/
 RUN git config --global user.email "build@localhost" && \
     git config --global user.name "build" && \
     git init && git add -A && git commit -m "build" && \
-    mkdocs build
+    zensical build --strict
 
 FROM registry.access.redhat.com/ubi9/nginx-124:latest
 
