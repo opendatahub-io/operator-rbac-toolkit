@@ -55,7 +55,7 @@ func Setup(mgr ctrl.Manager, cfg Config) error {
 	}
 
 	for i, target := range cfg.Targets {
-		if err := ValidateClusterRole(context.Background(), mgr.GetClient(), target.ClusterRoleName); err != nil {
+		if err := ValidateClusterRole(context.Background(), mgr.GetAPIReader(), target.ClusterRoleName); err != nil {
 			logger.Error(err, "ClusterRole validation failed at startup, will retry at reconcile time",
 				"clusterRole", target.ClusterRoleName)
 		}
@@ -148,6 +148,11 @@ func buildTargetController(mgr ctrl.Manager, cfg Config, denyList DenyListConfig
 	if err != nil {
 		return fmt.Errorf("creating reconciler for target %d: %w", i, err)
 	}
+	// ClusterRole validation must use a direct read: the cached client would
+	// start a ClusterRole informer, which requires cluster-scope list/watch
+	// the scoper's minimal RBAC (get+bind on named roles) deliberately
+	// does not include.
+	rec.APIReader = mgr.GetAPIReader()
 
 	watchObj := &unstructured.Unstructured{}
 	watchObj.SetGroupVersionKind(target.WatchGVK)
@@ -186,6 +191,7 @@ func buildTargetController(mgr ctrl.Manager, cfg Config, denyList DenyListConfig
 		if err != nil {
 			return fmt.Errorf("creating label trigger reconciler for target %d: %w", i, err)
 		}
+		labelTriggerRec.APIReader = mgr.GetAPIReader()
 
 		labelTriggerBuilder := ctrl.NewControllerManagedBy(mgr).
 			Named(fmt.Sprintf("label-trigger-%d-%s", i, target.ManagedRoleBindingName)).

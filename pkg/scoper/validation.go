@@ -25,7 +25,12 @@ func IsDenied(namespace string, denyList DenyListConfig) bool {
 	return false
 }
 
-func ValidateClusterRole(ctx context.Context, c client.Client, name string) error {
+// ValidateClusterRole fetches the named ClusterRole and rejects aggregated
+// roles. It takes a reader rather than a full client so callers can pass an
+// uncached API reader: a cached Get on a ClusterRole starts an informer that
+// requires cluster-scope list/watch permissions, which the scoper's minimal
+// RBAC (get+bind scoped by resourceNames) deliberately does not hold.
+func ValidateClusterRole(ctx context.Context, c client.Reader, name string) error {
 	cr := &rbacv1.ClusterRole{}
 	if err := c.Get(ctx, types.NamespacedName{Name: name}, cr); err != nil {
 		return fmt.Errorf("ClusterRole %q not found: %w", name, err)

@@ -29,6 +29,13 @@ type ScopingReconciler struct {
 	DenyList DenyListConfig
 	selector labels.Selector
 	recorder recorder.EventRecorder
+	// APIReader is an uncached reader used for the ClusterRole validation
+	// Get. The cached client would start a ClusterRole informer, which
+	// requires cluster-scope list/watch permissions the scoper's minimal
+	// RBAC deliberately does not include (get+bind scoped by resourceNames
+	// is sufficient for a direct read). Setup populates it with
+	// mgr.GetAPIReader(); nil falls back to the cached client.
+	APIReader client.Reader
 }
 
 func NewScopingReconciler(c client.Client, target ScopingTarget, denyList DenyListConfig, recorder recorder.EventRecorder) (*ScopingReconciler, error) {
@@ -81,7 +88,7 @@ func (r *ScopingReconciler) Reconcile(ctx context.Context, req reconcile.Request
 		return ctrl.Result{}, nil
 	}
 
-	if err := ValidateClusterRole(ctx, r.Client, r.Target.ClusterRoleName); err != nil {
+	if err := ValidateClusterRole(ctx, r.validationReader(), r.Target.ClusterRoleName); err != nil {
 		logger.Error(err, "ClusterRole validation failed, requeueing")
 		r.recorder.Eventf(cr, nil, corev1.EventTypeWarning, "ClusterRoleValidationFailed",
 			"Validate", "ClusterRole %q validation failed: %v", r.Target.ClusterRoleName, err)
@@ -377,6 +384,15 @@ func (r *ScopingReconciler) ensureOwnerReference(ctx context.Context, cr *unstru
 
 func (r *ScopingReconciler) isSameNamespace(cr *unstructured.Unstructured, targetNamespace string) bool {
 	return r.Target.TargetNamespaceSource == nil && cr.GetNamespace() == targetNamespace
+}
+
+// validationReader returns the uncached reader when available, falling back
+// to the cached client.
+func (r *ScopingReconciler) validationReader() client.Reader {
+	if r.APIReader != nil {
+		return r.APIReader
+	}
+	return r.Client
 }
 
 func extractFieldValue(obj *unstructured.Unstructured, fieldPath string) (string, error) {

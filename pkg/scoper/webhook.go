@@ -20,6 +20,7 @@ import (
 
 type ProvisioningWebhookHandler struct {
 	client    client.Client
+	apiReader client.Reader
 	targets   map[schema.GroupVersionResource]ScopingTarget
 	denyList  DenyListConfig
 	selectors map[schema.GroupVersionResource]labels.Selector
@@ -55,6 +56,20 @@ func NewProvisioningWebhookHandler(c client.Client, targets []ScopingTarget, den
 		denyList:  denyList,
 		selectors: selectorMap,
 	}
+}
+
+// SetAPIReader sets an uncached reader for the ClusterRole validation Get;
+// see ScopingReconciler.APIReader. When unset, the constructor's client is
+// used, which if cached requires cluster-scope list/watch on clusterroles.
+func (h *ProvisioningWebhookHandler) SetAPIReader(r client.Reader) {
+	h.apiReader = r
+}
+
+func (h *ProvisioningWebhookHandler) validationReader() client.Reader {
+	if h.apiReader != nil {
+		return h.apiReader
+	}
+	return h.client
 }
 
 func (h *ProvisioningWebhookHandler) Handle(ctx context.Context, req admission.Request) admission.Response {
@@ -110,7 +125,7 @@ func (h *ProvisioningWebhookHandler) Handle(ctx context.Context, req admission.R
 	}
 
 	// Step 3: validate ClusterRole exists
-	if err := ValidateClusterRole(ctx, h.client, target.ClusterRoleName); err != nil {
+	if err := ValidateClusterRole(ctx, h.validationReader(), target.ClusterRoleName); err != nil {
 		logger.Error(err, "ClusterRole validation failed, allowing CR without RoleBinding")
 		webhookRequestsTotal.WithLabelValues(gvk, "allowed", "clusterrole-missing").Inc()
 		return admission.Allowed(fmt.Sprintf("ClusterRole %s not found, skipping RoleBinding", target.ClusterRoleName))

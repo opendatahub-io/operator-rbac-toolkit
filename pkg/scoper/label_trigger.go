@@ -25,6 +25,18 @@ type LabelTriggerReconciler struct {
 	DenyList   DenyListConfig
 	Selector   labels.Selector
 	nsSelector labels.Selector // NamespaceSelector from the target (nil means all namespaces)
+	// APIReader is an uncached reader for the ClusterRole validation Get;
+	// see ScopingReconciler.APIReader. Nil falls back to the cached client.
+	APIReader client.Reader
+}
+
+// validationReader returns the uncached reader when available, falling back
+// to the cached client.
+func (r *LabelTriggerReconciler) validationReader() client.Reader {
+	if r.APIReader != nil {
+		return r.APIReader
+	}
+	return r.Client
 }
 
 // NewLabelTriggerReconciler creates a reconciler for namespace label-based RoleBinding provisioning.
@@ -101,7 +113,7 @@ func (r *LabelTriggerReconciler) Reconcile(ctx context.Context, req ctrl.Request
 
 	if matches {
 		// Validate ClusterRole before creating RoleBinding
-		if err := ValidateClusterRole(ctx, r.Client, r.Target.ClusterRoleName); err != nil {
+		if err := ValidateClusterRole(ctx, r.validationReader(), r.Target.ClusterRoleName); err != nil {
 			logger.Info("ClusterRole not found, requeueing",
 				"clusterRole", r.Target.ClusterRoleName, "error", err)
 			clusterRoleMissing.WithLabelValues(r.Target.ClusterRoleName).Set(1)
