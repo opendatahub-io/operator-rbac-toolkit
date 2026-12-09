@@ -14,51 +14,55 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
+	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	sigsyaml "sigs.k8s.io/yaml"
 
 	"github.com/opendatahub-io/operator-rbac-toolkit/pkg/scoper"
 )
 
 // fileConfig is the YAML-friendly representation of scoper.Config.
-// We need this because schema.GroupVersionKind and types.NamespacedName
-// don't carry YAML struct tags.
+// sigs.k8s.io/yaml converts YAML to JSON and decodes with json tags, so the
+// tags below are json tags; yaml tags would be silently ignored.
 type fileConfig struct {
-	ControllerNamespace string              `yaml:"controllerNamespace"`
-	CleanupInterval     string              `yaml:"cleanupInterval"`
-	MissingCRDPolicy    string              `yaml:"missingCRDPolicy"`
-	DenyList            fileDenyListConfig  `yaml:"denyList"`
-	Targets             []fileScopingTarget `yaml:"targets"`
+	ControllerNamespace string              `json:"controllerNamespace"`
+	CleanupInterval     string              `json:"cleanupInterval"`
+	MissingCRDPolicy    string              `json:"missingCRDPolicy"`
+	HealthProbeBindAddr string              `json:"healthProbeBindAddress"`
+	MetricsBindAddr     string              `json:"metricsBindAddress"`
+	DenyList            fileDenyListConfig  `json:"denyList"`
+	Targets             []fileScopingTarget `json:"targets"`
 }
 
 type fileDenyListConfig struct {
-	Namespaces []string `yaml:"namespaces"`
-	Prefixes   []string `yaml:"prefixes"`
+	Namespaces []string `json:"namespaces"`
+	Prefixes   []string `json:"prefixes"`
 }
 
 type fileScopingTarget struct {
-	WatchGVK               fileGVK               `yaml:"watchGVK"`
-	TargetSA               fileNamespacedName    `yaml:"targetSA"`
-	ClusterRoleName        string                `yaml:"clusterRoleName"`
-	ManagedRoleBindingName string                `yaml:"managedRoleBindingName"`
-	NamespaceSelector      *metav1.LabelSelector `yaml:"namespaceSelector,omitempty"`
-	TargetNamespaceSource  *fileNamespaceSource  `yaml:"targetNamespaceSource,omitempty"`
-	MissingCRDPolicy       string                `yaml:"missingCRDPolicy,omitempty"`
+	WatchGVK               fileGVK               `json:"watchGVK"`
+	TargetSA               fileNamespacedName    `json:"targetSA"`
+	ClusterRoleName        string                `json:"clusterRoleName"`
+	ManagedRoleBindingName string                `json:"managedRoleBindingName"`
+	NamespaceSelector      *metav1.LabelSelector `json:"namespaceSelector,omitempty"`
+	TargetNamespaceSource  *fileNamespaceSource  `json:"targetNamespaceSource,omitempty"`
+	MissingCRDPolicy       string                `json:"missingCRDPolicy,omitempty"`
 }
 
 type fileGVK struct {
-	Group   string `yaml:"group"`
-	Version string `yaml:"version"`
-	Kind    string `yaml:"kind"`
+	Group   string `json:"group"`
+	Version string `json:"version"`
+	Kind    string `json:"kind"`
 }
 
 type fileNamespacedName struct {
-	Namespace string `yaml:"namespace"`
-	Name      string `yaml:"name"`
+	Namespace string `json:"namespace"`
+	Name      string `json:"name"`
 }
 
 type fileNamespaceSource struct {
-	FieldPath string `yaml:"fieldPath"`
+	FieldPath string `json:"fieldPath"`
 }
 
 func main() {
@@ -68,7 +72,7 @@ func main() {
 	ctrl.SetLogger(zap.New(zap.UseDevMode(false)))
 	setupLog := ctrl.Log.WithName("setup")
 
-	cfg, err := loadConfig(*configPath)
+	cfg, serving, err := loadConfig(*configPath)
 	if err != nil {
 		setupLog.Error(err, "failed to load configuration", "path", *configPath)
 		os.Exit(1)
@@ -88,9 +92,25 @@ func main() {
 		Scheme:           scheme,
 		LeaderElection:   true,
 		LeaderElectionID: "rbac-scoper-leader",
+		// The lease lives in the scoper's own namespace. Without this,
+		// leader election only resolves its namespace from the in-cluster
+		// serviceaccount file, so the binary cannot start against a plain
+		// kubeconfig (local development, integration tests).
+		LeaderElectionNamespace: cfg.ControllerNamespace,
+		Metrics:                 metricsserver.Options{BindAddress: serving.MetricsBindAddr},
+		HealthProbeBindAddress:  serving.HealthProbeBindAddr,
 	})
 	if err != nil {
 		setupLog.Error(err, "unable to create manager")
+		os.Exit(1)
+	}
+
+	if err := mgr.AddHealthzCheck("ping", healthz.Ping); err != nil {
+		setupLog.Error(err, "unable to register healthz check")
+		os.Exit(1)
+	}
+	if err := mgr.AddReadyzCheck("readyz", healthz.Ping); err != nil {
+		setupLog.Error(err, "unable to register readyz check")
 		os.Exit(1)
 	}
 
@@ -106,20 +126,47 @@ func main() {
 	}
 }
 
-// loadConfig reads a YAML config file and converts it to a scoper.Config.
-func loadConfig(path string) (scoper.Config, error) {
+// loadConfig reads a YAML config file and converts it to a scoper.Config plus
+// the manager serving options.
+func loadConfig(path string) (scoper.Config, servingOptions, error) {
 	//nolint:gosec // G304: path is the user-provided --config flag; reading it is the point of the flag
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return scoper.Config{}, fmt.Errorf("reading config file: %w", err)
+		return scoper.Config{}, servingOptions{}, fmt.Errorf("reading config file: %w", err)
 	}
 
 	var fc fileConfig
 	if err := sigsyaml.UnmarshalStrict(data, &fc); err != nil {
-		return scoper.Config{}, fmt.Errorf("parsing config file: %w", err)
+		return scoper.Config{}, servingOptions{}, fmt.Errorf("parsing config file: %w", err)
 	}
 
-	return convertConfig(fc)
+	cfg, err := convertConfig(fc)
+	if err != nil {
+		return scoper.Config{}, servingOptions{}, err
+	}
+	return cfg, newServingOptions(fc), nil
+}
+
+// servingOptions carries the manager's serving configuration. Both addresses
+// are configurable because fixed ports are a deployment conflict waiting to
+// happen (podman's gvproxy, for one, listens on :8081 by default on macOS).
+type servingOptions struct {
+	HealthProbeBindAddr string
+	MetricsBindAddr     string
+}
+
+func newServingOptions(fc fileConfig) servingOptions {
+	serving := servingOptions{
+		HealthProbeBindAddr: fc.HealthProbeBindAddr,
+		MetricsBindAddr:     fc.MetricsBindAddr,
+	}
+	if serving.HealthProbeBindAddr == "" {
+		serving.HealthProbeBindAddr = ":8081"
+	}
+	if serving.MetricsBindAddr == "" {
+		serving.MetricsBindAddr = ":8080"
+	}
+	return serving
 }
 
 // convertConfig transforms the YAML-friendly fileConfig into the typed scoper.Config.

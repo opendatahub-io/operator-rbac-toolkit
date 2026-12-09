@@ -33,7 +33,7 @@ func writeConfig(t *testing.T, content string) string {
 }
 
 func TestLoadConfig_MissingCRDPolicyDefaultsToDefer(t *testing.T) {
-	cfg, err := loadConfig(writeConfig(t, minimalConfig))
+	cfg, _, err := loadConfig(writeConfig(t, minimalConfig))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -43,7 +43,7 @@ func TestLoadConfig_MissingCRDPolicyDefaultsToDefer(t *testing.T) {
 }
 
 func TestLoadConfig_MissingCRDPolicyExplicit(t *testing.T) {
-	cfg, err := loadConfig(writeConfig(t, "missingCRDPolicy: fail\n"+minimalConfig))
+	cfg, _, err := loadConfig(writeConfig(t, "missingCRDPolicy: fail\n"+minimalConfig))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestLoadConfig_MissingCRDPolicyExplicit(t *testing.T) {
 }
 
 func TestLoadConfig_PerTargetPolicyOverride(t *testing.T) {
-	cfg, err := loadConfig(writeConfig(t, `
+	cfg, _, err := loadConfig(writeConfig(t, `
 controllerNamespace: rbac-system
 missingCRDPolicy: fail
 targets:
@@ -83,7 +83,7 @@ targets:
 }
 
 func TestLoadConfig_InvalidPolicyRejected(t *testing.T) {
-	_, err := loadConfig(writeConfig(t, "missingCRDPolicy: skip\n"+minimalConfig))
+	_, _, err := loadConfig(writeConfig(t, "missingCRDPolicy: skip\n"+minimalConfig))
 	if err == nil {
 		t.Fatal("invalid config-level policy value accepted at load time")
 	}
@@ -91,7 +91,7 @@ func TestLoadConfig_InvalidPolicyRejected(t *testing.T) {
 		t.Errorf("error = %v, want it to name the offending field", err)
 	}
 
-	_, err = loadConfig(writeConfig(t, `
+	_, _, err = loadConfig(writeConfig(t, `
 controllerNamespace: rbac-system
 targets:
   - watchGVK:
@@ -114,8 +114,35 @@ targets:
 }
 
 func TestLoadConfig_StrictUnmarshal(t *testing.T) {
-	_, err := loadConfig(writeConfig(t, strings.Replace(minimalConfig, "clusterRoleName:", "clusterRole:", 1)))
+	_, _, err := loadConfig(writeConfig(t, strings.Replace(minimalConfig, "clusterRoleName:", "clusterRole:", 1)))
 	if err == nil {
 		t.Fatal("unknown field accepted; UnmarshalStrict should reject typos")
+	}
+}
+
+func TestServingOptions(t *testing.T) {
+	// Defaults when unset.
+	_, serving, err := loadConfig(writeConfig(t, minimalConfig))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if serving.HealthProbeBindAddr != ":8081" {
+		t.Errorf("HealthProbeBindAddr default = %q, want :8081", serving.HealthProbeBindAddr)
+	}
+	if serving.MetricsBindAddr != ":8080" {
+		t.Errorf("MetricsBindAddr default = %q, want :8080", serving.MetricsBindAddr)
+	}
+
+	// Explicit override.
+	_, serving, err = loadConfig(writeConfig(t,
+		"healthProbeBindAddress: :19081\nmetricsBindAddress: :19080\n"+minimalConfig))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if serving.HealthProbeBindAddr != ":19081" {
+		t.Errorf("HealthProbeBindAddr = %q, want :19081", serving.HealthProbeBindAddr)
+	}
+	if serving.MetricsBindAddr != ":19080" {
+		t.Errorf("MetricsBindAddr = %q, want :19080", serving.MetricsBindAddr)
 	}
 }

@@ -187,9 +187,75 @@ rules:
   - apiGroups: [""]
     resources: ["namespaces"]
     verbs: ["get", "list", "watch"]
+  # Leader election (the lease lives in the controller's own namespace)
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "create", "update", "patch", "delete"]
 ```
 
 The controller does NOT need the `escalate` verb.
+
+### Deployment
+
+The binary serves Prometheus metrics on `:8080` and liveness/readiness on `:8081`. Wire both into the pod spec:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rbac-scoper
+  namespace: rbac-scoper-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rbac-scoper
+  template:
+    metadata:
+      labels:
+        app: rbac-scoper
+    spec:
+      serviceAccountName: rbac-scoper-controller
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: scoper
+          image: rbac-scoper:latest
+          args: ["--config", "/etc/rbac-scoper/config.yaml"]
+          ports:
+            - name: metrics
+              containerPort: 8080
+            - name: health
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/rbac-scoper
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: rbac-scoper-config
+```
+
+Readiness reflects that the manager is running and serving. It deliberately does NOT reflect deferred targets: with the `defer` CRD policy, a target waiting for its CRD is a healthy state, and failing readiness for it would flap the pod out of endpoints for no gain. Observe pending targets through the `rbac_scoper_deferred_targets_pending` metric instead.
 
 ## Configuration Deep Dive
 
