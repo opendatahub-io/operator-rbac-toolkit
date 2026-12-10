@@ -25,18 +25,21 @@ jobs:
     env:
       TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
     steps:
-      - name: Resolve tag
+      - name: Validate tag format
         run: |
           case "$TAG" in
-            v*) echo "TAG=$TAG" >> "$GITHUB_ENV" ;;
+            v*) ;;
             *) echo "refusing to release non-version tag '$TAG'"; exit 1 ;;
           esac
-          git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null \
-            || { echo "tag '$TAG' does not exist on origin"; exit 1; }
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
+
+      - name: Verify tag exists on origin
+        run: |
+          git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null \
+            || { echo "tag '$TAG' does not exist on origin"; exit 1; }
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
