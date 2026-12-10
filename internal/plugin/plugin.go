@@ -24,12 +24,17 @@ func Handle(req external.PluginRequest) external.PluginResponse {
 	}
 
 	switch req.Command {
-	case "create security":
+	case "edit", "create security":
+		// "edit" is the invocation that works on stock kubebuilder CLIs:
+		// external plugins can only bind to the standard subcommand slots
+		// (init, create api, create webhook, edit), and augmenting an
+		// existing project is semantically an edit. "create security" is
+		// kept for older customized CLIs that dispatched custom subcommands.
 		return handleCreateSecurity(req, resp)
 	default:
 		resp.Error = true
 		resp.ErrorMsgs = []string{
-			fmt.Sprintf("unsupported command %q; this plugin only supports \"create security\"", req.Command),
+			fmt.Sprintf("unsupported command %q; this plugin supports \"edit\" (stock kubebuilder CLIs) and \"create security\" (legacy custom CLIs)", req.Command),
 		}
 		return resp
 	}
@@ -37,7 +42,7 @@ func Handle(req external.PluginRequest) external.PluginResponse {
 
 func handleCreateSecurity(req external.PluginRequest, resp external.PluginResponse) external.PluginResponse {
 	resp.Metadata.Description = "Scaffold operator-rbac-toolkit integration (graceful degradation, SA protection webhook, RBAC audit)"
-	resp.Metadata.Examples = "kubebuilder create security --plugins=security.ort.io/v1"
+	resp.Metadata.Examples = "kubebuilder edit --plugins=security.ort.io/v1"
 
 	cfg, err := ParseFlags(req.Args)
 	if err != nil {

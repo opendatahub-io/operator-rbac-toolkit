@@ -23,19 +23,29 @@ cd operator-rbac-toolkit
 go build -o kubebuilder-plugin ./cmd/kubebuilder-plugin/...
 ```
 
-Register it with Kubebuilder by placing the binary in your `$PATH` or referencing it directly.
+Kubebuilder discovers external plugins from a directory layout, not from `$PATH`. Set `EXTERNAL_PLUGINS_PATH` to a directory structured as `<plugins-root>/<plugin-name>/<version>/<executable>` where the executable is named exactly like the plugin directory:
+
+```bash
+PLUGINS=~/kubebuilder-plugins/security.ort.io/v1
+mkdir -p $PLUGINS
+cp kubebuilder-plugin $PLUGINS/security.ort.io
+chmod +x $PLUGINS/security.ort.io
+export EXTERNAL_PLUGINS_PATH=~/kubebuilder-plugins
+```
 
 ## Usage
 
 From your Kubebuilder project root:
 
 ```bash
-kubebuilder create security \
+kubebuilder edit \
   --plugins security.ort.io/v1 \
   --operator-name my-operator \
   --sa-name my-operator-controller-manager \
   --sa-namespace my-operator-system
 ```
+
+Kubebuilder external plugins can only bind to the standard subcommand slots (init, create api, create webhook, edit), so the entry point is `edit`: the plugin augments an existing project. Custom subcommands like `create security` only work on older customized Kubebuilder builds that dispatched them; the plugin still accepts that command string for compatibility, but `edit` is the invocation that works on stock Kubebuilder v4 releases.
 
 ### Flags
 
@@ -63,7 +73,7 @@ When flags are omitted, the plugin auto-detects values from your project:
 Preview what the plugin would generate without writing files:
 
 ```bash
-kubebuilder create security \
+kubebuilder edit \
   --plugins security.ort.io/v1 \
   --dry-run
 ```
@@ -101,8 +111,11 @@ func (r *MyReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Re
     }
 
     secrets := &corev1.SecretList{}
+    // List through an uncached reader (mgr.GetAPIReader()): the cached client
+    // would start a cluster-scope informer for the listed type, which needs
+    // list/watch permissions a least-privilege operator does not hold.
     result, err := security.WrapReconcileOperation(ctx, r.graceful, r.Client, cr, func() error {
-        return r.List(ctx, secrets, client.InNamespace(cr.Namespace))
+        return r.apiReader.List(ctx, secrets, client.InNamespace(cr.Namespace))
     })
     if err != nil {
         return result, err
