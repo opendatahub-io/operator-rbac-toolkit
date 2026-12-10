@@ -27,16 +27,24 @@ spec:
         apiVersions: ["v1"]
         operations: ["UPDATE", "DELETE"]
         resources: ["rolebindings"]
-  # For UPDATE: check the annotation on object (the new version).
-  # For DELETE: the object being deleted may be empty in the admission request,
-  # so check oldObject which holds the existing state of the resource.
+  # For UPDATE: check the label on object (the new version) and on oldObject
+  # (covers label removal, where the new version no longer carries it).
+  # For DELETE: object is not guaranteed to carry metadata in the admission
+  # request, so only oldObject is consulted. has() guards only the final path
+  # segment, so object.metadata must not be touched on DELETE at all.
   matchConditions:
     - name: is-managed-rolebinding
       expression: >-
-        (has(object.metadata.labels) &&
-         object.metadata.labels['operator-rbac-toolkit.io/managed'] == 'true') ||
-        (has(oldObject.metadata.labels) &&
+        (request.operation == "DELETE" &&
+         has(oldObject.metadata.labels) &&
          oldObject.metadata.labels['operator-rbac-toolkit.io/managed'] == 'true')
+        ||
+        (request.operation != "DELETE" &&
+         ((has(object.metadata.labels) &&
+           object.metadata.labels['operator-rbac-toolkit.io/managed'] == 'true')
+          ||
+          (has(oldObject.metadata.labels) &&
+           oldObject.metadata.labels['operator-rbac-toolkit.io/managed'] == 'true')))
   validations:
     # The requesting user must be the scoping controller's ServiceAccount.
     # Any other principal attempting to modify or remove a managed RoleBinding

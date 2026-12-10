@@ -49,11 +49,6 @@ func TestMain(m *testing.M) {
 	testEnv = &envtest.Environment{
 		BinaryAssetsDirectory: os.Getenv("KUBEBUILDER_ASSETS"),
 	}
-	// ValidatingAdmissionPolicy is not in the envtest apiserver's default
-	// admission plugin set; the VAP suite needs it enabled explicitly.
-	testEnv.ControlPlane.APIServer = &envtest.APIServer{}
-	testEnv.ControlPlane.APIServer.Configure().Append(
-		"enable-admission-plugins", "ValidatingAdmissionPolicy")
 
 	var err error
 	testConfig, err = testEnv.Start()
