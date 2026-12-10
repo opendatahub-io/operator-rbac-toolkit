@@ -1,0 +1,66 @@
+# Builds and attaches cross-platform scoper binaries to the GitHub release
+# for a pushed tag. Manually dispatchable against an existing tag (used to
+# backfill a release or rebuild artifacts after a build fix).
+#
+# Uses only the two already-SHA-pinned actions; asset upload runs through the
+# preinstalled gh CLI, so no new actions enter the provenance-checked surface.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to upload artifacts to (e.g. v0.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and upload scoper binaries
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+    steps:
+      - name: Resolve tag
+        run: |
+          case "$TAG" in
+            v*) echo "TAG=$TAG" >> "$GITHUB_ENV" ;;
+            *) echo "refusing to release non-version tag '$TAG'"; exit 1 ;;
+          esac
+          git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null \
+            || { echo "tag '$TAG' does not exist on origin"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build release binaries
+        run: |
+          set -eu
+          mkdir -p dist
+          platforms="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
+          for platform in $platforms; do
+            GOOS="${platform%/*}"
+            GOARCH="${platform#*/}"
+            CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" \
+              go build -trimpath -ldflags "-s -w -X main.version=${TAG}" \
+              -o "build/scoper" ./cmd/scoper
+            tar -czf "dist/scoper-${TAG}-${GOOS}-${GOARCH}.tar.gz" \
+              -C build scoper -C "$GITHUB_WORKSPACE" LICENSE
+            rm -rf build
+          done
+          cd dist
+          shasum -a 256 scoper-* > SHA256SUMS
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber

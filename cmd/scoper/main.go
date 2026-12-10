@@ -22,6 +22,10 @@ import (
 	"github.com/opendatahub-io/operator-rbac-toolkit/pkg/scoper"
 )
 
+// version is set at release build time via
+// -ldflags "-X main.version=<tag>"; it stays "dev" in local builds.
+var version = "dev"
+
 // fileConfig is the YAML-friendly representation of scoper.Config.
 // sigs.k8s.io/yaml converts YAML to JSON and decodes with json tags, so the
 // tags below are json tags; yaml tags would be silently ignored.
@@ -119,7 +123,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	setupLog.Info("starting manager")
+	setupLog.Info("starting manager", "version", version)
 	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
 		setupLog.Error(err, "manager exited with error")
 		os.Exit(1)

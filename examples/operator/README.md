@@ -21,7 +21,7 @@ examples/operator/
   README.md        this walkthrough
 ```
 
-The example lives in the same Go module as the toolkit, so it always builds against the working tree in CI. Copying it into your own operator means importing the published module and moving the three pieces (handler construction, reconciler wrap, `scoper.Setup`) into your `main.go` and reconciler.
+The example lives in the same Go module as the toolkit, so it always builds against the working tree in CI. Copying it into your own operator means importing the published module (`go get github.com/opendatahub-io/operator-rbac-toolkit@v0.2.0` or newer) and moving the three pieces (handler construction, reconciler wrap, `scoper.Setup`) into your `main.go` and reconciler.
 
 ## Walkthrough
 
