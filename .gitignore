@@ -13,3 +13,6 @@
 # OS
 .DS_Store
 docs/superpowers/
+
+# Zensical build output
+/site/site/
