@@ -11,8 +11,8 @@ import (
 
 const (
 	PluginName     = "security.ort.io/v1"
-	PluginVersion  = "0.1.0"
-	ToolkitVersion = "0.1.0"
+	PluginVersion  = "0.2.0"
+	ToolkitVersion = "0.2.0"
 
 	configGoPath = "pkg/security/config.go"
 )
