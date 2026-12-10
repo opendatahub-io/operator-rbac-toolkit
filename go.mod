@@ -3,7 +3,7 @@ module github.com/opendatahub-io/operator-rbac-toolkit
 go 1.27.0
 
 require (
-	github.com/go-logr/logr v1.4.3
+	github.com/go-logr/logr v1.4.4
 	github.com/prometheus/client_golang v1.25.0
 	github.com/spf13/pflag v1.0.10
 	k8s.io/api v0.37.0
