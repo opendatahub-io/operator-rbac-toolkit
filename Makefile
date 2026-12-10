@@ -20,3 +20,7 @@ test-integration:
 
 .PHONY: test
 test: test-unit test-integration
+
+.PHONY: check-action-pinning
+check-action-pinning:
+	sh scripts/check-action-pinning.sh
